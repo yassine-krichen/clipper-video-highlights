@@ -1,5 +1,5 @@
-"""clipper command line (spec section 5). `render` and `eval` are later
-phases and are deliberately not registered."""
+"""clipper command line (spec section 5). the render/ui commands (go,
+recommend, rank, render, publish) live in clipper/ui/commands.py."""
 
 from __future__ import annotations
 
@@ -14,9 +14,11 @@ from clipper.config import Config
 from clipper.eval.runner import render_table, run_eval
 from clipper.pipeline import STAGE_ORDER, run_pipeline, run_stage
 from clipper.report import render_cost, render_inspect
+from clipper.ui.commands import register as register_ui_commands
 from clipper.util.timing import new_run_id
 
 app = typer.Typer(no_args_is_help=True)
+register_ui_commands(app)
 
 _RUNS_DIR = Path("runs")
 

@@ -239,7 +239,7 @@ def plan_sfx(
             events.append(sfx_mod.SfxEvent("whoosh", 160, gain_db=-3.0))
         events += [sfx_mod.SfxEvent("whoosh", t, gain_db=-4.0) for t in cut_times_ms]
         if opts.sfx_pops:
-            events += [sfx_mod.SfxEvent("pop", w.start_ms, gain_db=-9.0) for w in emphasis]
+            events += [sfx_mod.SfxEvent("pop", w.start_ms, gain_db=6.0) for w in emphasis]
         if riser:
             land = cut_times_ms[0] if cut_times_ms else (emphasis[0].start_ms if emphasis else None)
             if land is not None and land > 1600:

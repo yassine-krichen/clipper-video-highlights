@@ -777,8 +777,10 @@ reviewed at each phase boundary (spec section 15).
     no audio assets are bundled or downloaded. levels are relative to the clip's speech rms,
     and a peak envelope follower on the speech ducks the effect bus by 6 db while someone
     talks. measured on a gta6 clip: the opening whoosh sits about 9 db under the speech rms
-    around it, a cut whoosh about 19 db under. the owner should still listen once: nothing here
-    could be listened to. optional music bed only from a file the user passes (`--music`).
+    around it, a cut whoosh about 19 db under. pops (punchy only) started at -9 db and
+    measured as no change at all in a 10 ms rms window, i.e. inaudible; raised to +6 db they
+    add 0.5-0.9 db over loud speech and 4-6 db in pauses (jokers clip_05). the owner should
+    still listen once: nothing here could be listened to. optional music bed only from a file the user passes (`--music`).
   - **loudness**: a static gain to -14 lufs followed by a look-ahead limiter (`alimiter`) run
     at 4x oversampling with its ceiling 0.4 db under the -1.5 dbtp target (at 48 khz it only
     saw sample peaks, true peak overshot to +0.2 dbtp, and the safety re-encode then dropped

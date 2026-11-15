@@ -212,9 +212,17 @@ def stitch_chunks(
 
         for word in shifted_words:
             in_overlap_zone = word.start_ms < overlap_end_ms
+            # a word also counts as a timing duplicate when it overlaps a word
+            # already emitted for the same audio: word times interpolated from
+            # segments differ between chunks by far more than the tolerance,
+            # which left every boundary with interleaved doubles ("break break
+            # through through"). see DECISIONS.md.
             duplicates_previous = in_overlap_zone and any(
-                abs(word.start_ms - prev.start_ms) <= _STITCH_TOLERANCE_MS
-                and abs(word.end_ms - prev.end_ms) <= _STITCH_TOLERANCE_MS
+                (
+                    abs(word.start_ms - prev.start_ms) <= _STITCH_TOLERANCE_MS
+                    and abs(word.end_ms - prev.end_ms) <= _STITCH_TOLERANCE_MS
+                )
+                or (word.start_ms < prev.end_ms and prev.start_ms < word.end_ms)
                 for prev in previous_tail
             )
             if duplicates_previous:

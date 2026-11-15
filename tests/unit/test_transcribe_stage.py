@@ -205,3 +205,31 @@ def test_empty_transcript_fails_loudly_instead_of_flowing_downstream(
         transcribe_stage.run_transcribe(run_dir, Config(transcriber="faster_whisper"))
 
     assert not (run_dir / "transcript.json").exists()
+
+
+def test_non_ascii_transcript_is_written_as_utf8_so_atomize_can_read_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # windows' default encoding is cp1252; a transcript with "é" written that
+    # way crashed the next stage's utf-8 read on a real 27-minute video.
+    class _AccentedTranscriber:
+        def transcribe(self, wav: Path, language: str | None) -> Transcript:
+            return Transcript(
+                language="en",
+                duration_ms=1000,
+                words=[Word(text="café", start_ms=0, end_ms=200)],
+                segments=[],
+                provider="freellm/groq",
+                model="stub-model",
+            )
+
+    run_dir = tmp_path / "run"
+    _touch_audio_wav(run_dir)
+    monkeypatch.setattr(transcribe_stage, "GroqTranscriber", lambda: _AccentedTranscriber())
+
+    transcribe_stage.run_transcribe(run_dir, Config(transcriber="groq"))
+
+    written = Transcript.model_validate_json(
+        (run_dir / "transcript.json").read_text(encoding="utf-8")
+    )
+    assert written.words[0].text == "café"

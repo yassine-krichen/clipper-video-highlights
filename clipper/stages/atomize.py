@@ -220,10 +220,18 @@ def _select_split_index(words: list[Word]) -> int | None:
     if len(words) < 2:
         return None
 
+    # equal gaps are broken toward the atom's temporal middle. without that,
+    # word times interpolated from segments (every gap 0) made the stable sort
+    # pick the first valid index each time, peeling a long unpunctuated run
+    # into a chain of 3-word atoms (seen live: 1264 of 1473 atoms on a 47-min
+    # video). see DECISIONS.md.
+    middle_ms = (words[0].start_ms + words[-1].end_ms) / 2
     candidate_indices = sorted(
         range(len(words) - 1),
-        key=lambda i: words[i + 1].start_ms - words[i].end_ms,
-        reverse=True,
+        key=lambda i: (
+            -(words[i + 1].start_ms - words[i].end_ms),
+            abs(words[i].end_ms - middle_ms),
+        ),
     )
     for index in candidate_indices:
         if not _creates_unprotected_short_child(words, index):

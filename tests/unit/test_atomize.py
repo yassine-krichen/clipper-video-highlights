@@ -469,6 +469,28 @@ class TestSplitLongAtoms:
         assert split[-1].end_ms == atom.end_ms
 
 
+    def test_back_to_back_words_split_near_the_middle_not_into_3_word_fragments(self) -> None:
+        # word times interpolated from segments have no gaps at all; a 60s
+        # unpunctuated run (120 words, 500ms each) must split into a few
+        # balanced atoms under the limit, not peel off 3 words at a time.
+        words = [_word(f"w{i}", i * 500, (i + 1) * 500) for i in range(120)]
+        atom = Atom(
+            id=0,
+            start_ms=0,
+            end_ms=60_000,
+            text=" ".join(w.text for w in words),
+            words=words,
+            pause_before_ms=0,
+            pause_after_ms=0,
+        )
+
+        split = split_long_atoms([atom])
+
+        _assert_no_atom_exceeds_max_duration_unless_unsplittable(split)
+        assert len(split) == 4
+        assert all(len(a.words) == 30 for a in split)
+
+
 class TestComputePauses:
     def test_first_atom_has_zero_pause_before(self) -> None:
         atoms = [

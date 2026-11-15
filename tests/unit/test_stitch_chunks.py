@@ -86,6 +86,34 @@ class TestStitchChunksDropsOverlapDuplicates:
         assert result.words[0].text == "their"  # first chunk's version wins
 
 
+    def test_drops_overlap_words_whose_interpolated_timings_drift_past_the_tolerance(
+        self,
+    ) -> None:
+        # word times spread over segments drift between the two chunks'
+        # transcriptions of the same audio by hundreds of ms; the old exact
+        # timing match kept both copies ("break break through through").
+        chunk_0 = _transcript(
+            words=[
+                _word("secretly", 597_500, 598_300),
+                _word("break", 598_300, 598_900),
+                _word("through", 598_900, 599_600),
+            ],
+            duration_ms=600_000,
+        )
+        chunk_1 = _transcript(
+            words=[
+                _word("break", 0, 700),  # absolute 598_000-598_700
+                _word("through", 700, 1_500),  # absolute 598_700-599_500
+                _word("to", 2_100, 2_300),  # absolute 600_100: after the overlap zone
+            ],
+            duration_ms=300_000,
+        )
+
+        result = stitch_chunks([chunk_0, chunk_1], [0, 598_000])
+
+        assert [w.text for w in result.words] == ["secretly", "break", "through", "to"]
+
+
 class TestStitchChunksThreeChunks:
     def test_dedupes_both_boundaries_across_three_chunks(self) -> None:
         # step = 600_000 - 2_000 = 598_000ms (chunk_wav's stride math), so

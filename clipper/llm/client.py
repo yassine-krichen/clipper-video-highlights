@@ -18,13 +18,16 @@ judge dimensions.
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import json
 import os
+import time
 import uuid
 from pathlib import Path
 
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, RateLimitError
+from openai.types.chat import ChatCompletion
 from pydantic import BaseModel, ValidationError
 
 from clipper.llm import cache
@@ -32,6 +35,16 @@ from clipper.llm.registry import resolve_model_alias
 from clipper.util.log import append_event, record_stat
 
 _MAX_ATTEMPTS = 3
+
+# the free proxy puts a model on a cooldown of several minutes once its upstream
+# keys are exhausted (seen live: "soonest reset ~10m" after ~20 judge calls). treating
+# that 429 as a failed call replaced half a run's judge results with the flat
+# fallback score, so 429s are waited out instead, bounded so a dead proxy still
+# fails the call. see DECISIONS.md.
+_MAX_RATE_LIMIT_WAITS = 4
+_RATE_LIMIT_BASE_WAIT_MS = 30_000
+_RATE_LIMIT_MAX_WAIT_MS = 660_000
+_sleep = asyncio.sleep  # module attribute so tests can replace it
 
 # placeholder flat cost estimate -- freellmapi's real per-model billing /
 # passthrough pricing is unknown until calibrated against its actual
@@ -161,6 +174,45 @@ def _allow_null_type(schema_node: dict) -> dict:
     return {"anyOf": [schema_node, {"type": "null"}]}
 
 
+def _rate_limit_wait_ms(exc: RateLimitError, wait_index: int) -> int:
+    """how long to wait before retrying a 429. uses the proxy's absolute
+    `retryAtMs` hint when present (top level or under `error`), otherwise
+    exponential backoff from `_RATE_LIMIT_BASE_WAIT_MS`; always clamped to
+    `[1000, _RATE_LIMIT_MAX_WAIT_MS]`."""
+    body = exc.body
+    retry_at_ms = None
+    if isinstance(body, dict):
+        error = body.get("error")
+        retry_at_ms = (error if isinstance(error, dict) else body).get("retryAtMs")
+    if isinstance(retry_at_ms, int | float) and not isinstance(retry_at_ms, bool):
+        wait_ms = int(retry_at_ms - time.time() * 1000) + 1000
+    else:
+        wait_ms = _RATE_LIMIT_BASE_WAIT_MS * 2**wait_index
+    return max(1000, min(wait_ms, _RATE_LIMIT_MAX_WAIT_MS))
+
+
+async def _create_with_rate_limit_backoff(
+    client: AsyncOpenAI, run_dir: Path, model_name: str, **kwargs: object
+) -> ChatCompletion:
+    """`client.chat.completions.create(**kwargs)`, waiting out up to
+    `_MAX_RATE_LIMIT_WAITS` rate limits. the last `RateLimitError` is re-raised."""
+    for wait_index in range(_MAX_RATE_LIMIT_WAITS + 1):
+        try:
+            return await client.chat.completions.create(**kwargs)
+        except RateLimitError as exc:
+            if wait_index == _MAX_RATE_LIMIT_WAITS:
+                raise
+            wait_ms = _rate_limit_wait_ms(exc, wait_index)
+            append_event(
+                run_dir,
+                "llm",
+                "rate_limited",
+                {"model": model_name, "wait_index": wait_index, "wait_ms": wait_ms},
+            )
+            await _sleep(wait_ms / 1000)
+    raise AssertionError("unreachable")
+
+
 def _estimate_cost_usd(tokens_in: int, tokens_out: int) -> float:
     """placeholder cost estimate: flat rate per 1k tokens (in + out priced
     the same). real figures need calibration against freellmapi's actual
@@ -257,7 +309,10 @@ async def complete_structured[ResponseModelT: BaseModel](
         last_raw = ""
 
         for attempt in range(1, _MAX_ATTEMPTS + 1):
-            completion = await client.chat.completions.create(
+            completion = await _create_with_rate_limit_backoff(
+                client,
+                run_dir,
+                model,
                 model=model,
                 messages=[
                     {"role": "system", "content": system_prompt},

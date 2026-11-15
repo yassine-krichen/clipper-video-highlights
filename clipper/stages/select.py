@@ -133,6 +133,8 @@ def run_select(run_dir: Path, cfg: Config) -> None:
         clips=clips,
         stats=read_stats(run_dir),
     )
-    (run_dir / _SELECTED_JSON_FILENAME).write_text(manifest.model_dump_json(indent=2))
+    (run_dir / _SELECTED_JSON_FILENAME).write_text(
+        manifest.model_dump_json(indent=2), encoding="utf-8"
+    )
     (run_dir / _SELECTED_MD_FILENAME).write_text(_render_markdown(manifest), encoding="utf-8")
     append_event(run_dir, _STAGE, "selected", {"count": len(clips)})

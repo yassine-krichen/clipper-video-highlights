@@ -94,7 +94,9 @@ def run_transcribe(run_dir: Path, cfg: Config) -> None:
         append_event(run_dir, _STAGE, "failed", {"reason": "transcript has no words"})
         raise RuntimeError("transcription produced no words (silent audio or provider error)")
 
-    (run_dir / _TRANSCRIPT_JSON_FILENAME).write_text(transcript.model_dump_json(indent=2))
+    (run_dir / _TRANSCRIPT_JSON_FILENAME).write_text(
+        transcript.model_dump_json(indent=2), encoding="utf-8"
+    )
 
     append_event(
         run_dir,

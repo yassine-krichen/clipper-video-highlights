@@ -363,3 +363,114 @@ class TestMakeStrictSchemaListField:
             isinstance(branch, dict) and branch.get("type") == "null"
             for branch in optional_windows_schema["anyOf"]
         )
+
+
+def _rate_limit_error(body: object) -> object:
+    import httpx2
+    from openai import RateLimitError
+
+    request = httpx2.Request("POST", "https://freellmapi.test/v1/chat/completions")
+    return RateLimitError(
+        "Error code: 429", response=httpx2.Response(429, request=request), body=body
+    )
+
+
+class TestCompleteStructuredRateLimitBackoff:
+    @pytest.mark.asyncio
+    async def test_waits_out_429s_and_returns_the_eventual_response(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        run_dir = tmp_path / "run"
+        attempts = {"n": 0}
+        sleeps: list[float] = []
+
+        async def fake_create(**kwargs: object) -> SimpleNamespace:
+            attempts["n"] += 1
+            if attempts["n"] <= 2:
+                raise _rate_limit_error({"error": {"code": "rate_limit_exceeded"}})
+            return _fake_completion(json.dumps({"value": 7}))
+
+        async def fake_sleep(seconds: float) -> None:
+            sleeps.append(seconds)
+
+        monkeypatch.setattr(client, "_sleep", fake_sleep)
+        monkeypatch.setattr(
+            client,
+            "_build_client",
+            lambda: SimpleNamespace(
+                chat=SimpleNamespace(completions=SimpleNamespace(create=fake_create))
+            ),
+        )
+
+        result = await complete_structured(
+            run_dir=run_dir,
+            model_alias="gemini-flash",
+            prompt_version="test_v1",
+            system_prompt="system",
+            user_prompt="user",
+            response_model=_TestResponse,
+            temperature=0.0,
+        )
+
+        assert result == _TestResponse(value=7)
+        assert attempts["n"] == 3
+        assert sleeps == [30.0, 60.0]  # exponential backoff without a retry hint
+        rate_limited = [e for e in read_events(run_dir) if e["event"] == "rate_limited"]
+        assert len(rate_limited) == 2
+
+    @pytest.mark.asyncio
+    async def test_reraises_rate_limit_error_once_the_wait_budget_is_spent(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from openai import RateLimitError
+
+        attempts = {"n": 0}
+
+        async def fake_create(**kwargs: object) -> SimpleNamespace:
+            attempts["n"] += 1
+            raise _rate_limit_error(None)
+
+        async def fake_sleep(seconds: float) -> None:
+            return None
+
+        monkeypatch.setattr(client, "_sleep", fake_sleep)
+        monkeypatch.setattr(
+            client,
+            "_build_client",
+            lambda: SimpleNamespace(
+                chat=SimpleNamespace(completions=SimpleNamespace(create=fake_create))
+            ),
+        )
+
+        with pytest.raises(RateLimitError):
+            await complete_structured(
+                run_dir=tmp_path / "run",
+                model_alias="gemini-flash",
+                prompt_version="test_v1",
+                system_prompt="system",
+                user_prompt="user",
+                response_model=_TestResponse,
+                temperature=0.0,
+            )
+        assert attempts["n"] == client._MAX_RATE_LIMIT_WAITS + 1
+
+
+class TestRateLimitWaitMs:
+    def test_uses_the_proxys_retry_at_hint_under_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(client.time, "time", lambda: 1000.0)
+        exc = _rate_limit_error({"error": {"retryAtMs": 1_000_000 + 120_000}})
+        assert client._rate_limit_wait_ms(exc, 0) == 121_000
+
+    def test_caps_a_far_future_retry_hint(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(client.time, "time", lambda: 1000.0)
+        exc = _rate_limit_error({"retryAtMs": 1_000_000 + 3_600_000})
+        assert client._rate_limit_wait_ms(exc, 0) == client._RATE_LIMIT_MAX_WAIT_MS
+
+    def test_a_past_retry_hint_still_waits_at_least_one_second(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(client.time, "time", lambda: 1000.0)
+        exc = _rate_limit_error({"error": {"retryAtMs": 1}})
+        assert client._rate_limit_wait_ms(exc, 3) == 1000

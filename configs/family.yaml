@@ -1,0 +1,20 @@
+# family-friendly entertainment profile (spec section 9). content_type stream raises emotion
+# and lowers completeness; the rest is prompt steering.
+# pass with `clipper run <video.mp4> --config configs/family.yaml`.
+clip_count: 5
+min_duration_ms: 25000
+max_duration_ms: 90000
+content_type: stream # podcast | interview | lecture | stream | auto
+language: auto # iso 639-1 or auto
+keywords: []
+editorial_instructions: >-
+  family-friendly entertainment channel (e.g. dude perfect). favor competitions, trick shots, challenges and reveals with a clear setup and result, and genuine reactions between the hosts. the clip must be safe for kids: no crude jokes, no profanity. the transcript under-represents visual moments, so prefer windows where the speech itself sets up and resolves the moment (countdown, attempt, reaction, result).
+platform: shorts # shorts | tiktok | reels | generic
+allow_multi_segment: false
+transcriber: groq # groq | faster_whisper
+llm_generator: gemini-flash # model alias, resolved via freellmapi (see DECISIONS.md)
+llm_judge: gemini-flash
+embedder: local # local | api
+render: false
+captions: false
+reframe: none # none | center | face

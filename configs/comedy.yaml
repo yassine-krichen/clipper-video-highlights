@@ -1,0 +1,20 @@
+# comedy / sketch / prank profile (spec section 9). content_type stream raises emotion
+# and lowers completeness in the scoring weights (clipper/config.py); the rest is prompt steering.
+# pass with `clipper run <video.mp4> --config configs/comedy.yaml`.
+clip_count: 5
+min_duration_ms: 25000
+max_duration_ms: 90000
+content_type: stream # podcast | interview | lecture | stream | auto
+language: auto # iso 639-1 or auto
+keywords: []
+editorial_instructions: >-
+  comedy / hidden-camera prank show (e.g. impractical jokers). one clip = one bit: the setup or dare, the awkward escalation, and the laugh or reaction that lands it. hook early with the dare or the strangest line. a clip that ends before the punchline or reaction has no payoff. laughter, groans and crosstalk are fine; the transcript will under-represent visual comedy, so favor windows where the dialogue itself is funny.
+platform: shorts # shorts | tiktok | reels | generic
+allow_multi_segment: false
+transcriber: groq # groq | faster_whisper
+llm_generator: gemini-flash # model alias, resolved via freellmapi (see DECISIONS.md)
+llm_judge: gemini-flash
+embedder: local # local | api
+render: false
+captions: false
+reframe: none # none | center | face

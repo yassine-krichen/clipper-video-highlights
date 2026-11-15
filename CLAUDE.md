@@ -20,6 +20,9 @@ clipper/
     media/          ffmpeg.py probe.py
     eval/           metrics.py runner.py
     util/           timing.py log.py hashing.py
+    render/         options.py captions.py sfx.py layout.py render.py run.py publish.py
+                    (owner override 2026-11-15, see DECISIONS.md)
+    ui/             ranking.py recommend.py report_html.py wizard.py commands.py
   tests/
     fixtures/       sample_3min.mp4, golden/
     unit/

@@ -806,3 +806,75 @@ reviewed at each phase boundary (spec section 15).
     `render`/`captions`/`reframe` config keys stay as phase placeholders and are not read;
     `render_options:` in a config yaml is.
   - loudness target -14 lufs (platform norm for shorts) instead of spec 4.12's -16.
+
+- 2026-11-15: **first runs on real long videos** (five public youtube videos, 27-60 min,
+  downloaded at 480p to the gitignored `media/` for private evaluation only). goal: does
+  discovery hold up past the 3-minute fixture, and close the open 60-minute cost check.
+  - videos and profiles: smartless "steve martin & martin short" (60.0 min, `podcast`), my
+    first million "building easy ai apps is a bad idea" (38.3 min, `podcast`), gta vi o'clock
+    ep. 148 "the big unanswered questions" (46.7 min, new `configs/gaming-news.yaml`),
+    impractical jokers "sal's funniest challenges for 36 minutes" (36.5 min, new
+    `configs/comedy.yaml`), dude perfect "overtime 52: pirate edition" (27.4 min, new
+    `configs/family.yaml`). no gta 6 gameplay exists before the 2026-11-19 release, so the gta
+    pick is a talk show.
+  - profiles are config yaml, not `clipper/profiles/` (spec section 9 names that folder, but a
+    profile here is only content_type + editorial_instructions, which the existing config
+    already carries into both prompts). comedy and family use `content_type: stream` for its
+    emotion-up / completeness-down weights; gaming news keeps the podcast weights. no new
+    content_type literal, no prompt file changes.
+  - **bug: 429 fell through to the judge fallback.** the free proxy puts a model on a cooldown
+    of several minutes once its keys are spent ("soonest reset ~10m", about 20 judge calls in).
+    the client raised, the judge used the flat 38.0 fallback, and the gate (score < 40) dropped
+    them: 22 of 40 gta candidates vanished silently. `complete_structured` now waits out a
+    `RateLimitError` up to 4 times, using the proxy's absolute `retryAtMs` hint (top level or
+    under `error`) or 30/60/120/240 s, capped at 11 min, logging a `rate_limited` event each
+    time. if the quota is gone for the day the call still fails after the budget and the
+    fallback applies, which is the right outcome for a dead upstream.
+  - **bug: 3-word atoms.** with word times interpolated from segments (the proxy drops
+    `words`, see the 2026-10-04 entry) every gap is 0, so `split_long_atoms`'s "largest gap"
+    is a tie and the stable sort took the first valid index each time: a long unpunctuated run
+    was peeled into 3-word atoms (1264 of 1473 atoms on the gta video, and a selected clip
+    starting "is the existential"). equal gaps now break toward the atom's temporal middle;
+    the same transcript gives 307 atoms, median 6.1 s. real word timings rarely tie, so this
+    only changes the degenerate case.
+  - **bug: cp1252 transcript.** `transcript.json` and `selected.json` were written with the
+    platform default encoding and read back as utf-8; one accented word in the dude perfect
+    transcript crashed atomize. both writes now pass `encoding="utf-8"` (the other stage files
+    go through `json.dumps`, which escapes non-ascii).
+  - **bug: doubled words at every 10-minute chunk boundary** ("secretly secretly break break
+    through through"), in every run. stitching only dropped overlap-zone words whose start and
+    end matched within 100 ms; interpolated times from two chunks drift by hundreds of ms. an
+    overlap-zone word is now also a duplicate when it overlaps in time a word already emitted.
+    still timing-only, as spec 4.2 asks.
+  - **the free proxy, not the pipeline, sets wall time.** pipeline compute is a few minutes per
+    hour of audio (transcribe 53-110 s, every other non-llm stage under 30 s together); the rest is
+    rate-limit waiting. `gemini-3.1-flash-lite` ran out for the day after roughly 300 calls
+    (429 with no reset hint; a clean 60-min run then took 26 min and still fell back on 22 of
+    40 judges). `gemini-2.5-flash-lite` and `gemini-2.5-flash` were 404 or 429 on the proxy the
+    same afternoon. the final pass below therefore ran on the `gemini-pro` alias
+    (`gemini-3-flash-preview`), the only model that passed the judge schema at the time,
+    through scratch copies of the configs with the two llm keys switched; the committed
+    configs keep `gemini-flash`. each final run used an empty llm cache so cost is not hidden
+    by cache hits.
+    the preview model's quota ran out too during the last video (gta): 87 rate-limit waits,
+    2h16m wall, and 21 of 40 judge calls still fell back, so that run is degraded and is
+    marked so in the readme table.
+  - **60-minute cost check.** the 60.0-min episode used 41 llm calls, 78,257 tokens in and
+    8,146 out. the code's flat placeholder rate gives $0.043. that rate is not a real price
+    (the proxy is free and its upstream billing is unknown), but the token count is real: at
+    $0.50 the budget allows about $5.80 per million tokens, well above any flash-tier list
+    price. transcription adds about $0.04 per audio hour (spec figure, not measured). verdict:
+    under $0.50, with the tokens, not the dollar figure, as the evidence.
+  - **clip quality (informal, not a golden set).** read every top-3 transcript with its
+    neighbouring atoms, watched contact sheets of the cuts. most top clips are real, self-
+    contained moments with a hook in the first line: steve martin's "you met me" autograph card,
+    the jokers waiter asking an old couple whether they can still chew, the stranger who plays
+    car salesman on the phone, the dude perfect cannon on the pirate ship. failures seen:
+    starts one sentence early ("twins? ladies and gentlemen..."), a smartless clip that starts
+    mid-sentence inside a lowercase, unpunctuated stretch of the transcript (groq through the
+    proxy sometimes returns whole segments without punctuation, so no atom edge lands on a
+    sentence start), an episode intro picked as the top smartless clip, and clips that end on
+    reaction rather than a closing line. no tier-1 annotations exist, so misses are not
+    measured.
+  - still open: the golden set (hit@5, recall_pool, trap_rate need human annotations;
+    spec 11.1). the per-run numbers are in the readme status table.

@@ -14,7 +14,22 @@
   ![License](https://img.shields.io/badge/license-PolyForm%20Strict-red)
 </div>
 
-> **Status:** phase 1 (extraction engine, CLI only) is implemented and ran end to end on `tests/fixtures/sample_3min.mp4` against the live LLM proxy. Still open from the phase 1 "done when": a real golden set (5 hand-annotated videos) to measure hit@5 / recall_pool / trap_rate, and a 60-minute cost check. On the owner's request, rendering (vertical clips with captions, hook line, motion and sound effects), a guided `clipper go` command, a ranked `report.html` and a dry-run publish hand-off were added ahead of the spec's phases; see [Making shorts](#making-shorts-go-rank-render-publish). The system is otherwise described below as specified in [`clipper-spec.md`](./clipper-spec.md).
+> **Status:** phase 1 (extraction engine, CLI only) is implemented and ran end to end on `tests/fixtures/sample_3min.mp4` against the live LLM proxy. Still open from the phase 1 "done when": a real golden set (5 hand-annotated videos) to measure hit@5 / recall_pool / trap_rate. The 60-minute cost check was run on 2026-11-15 (see [Real-video runs](#real-video-runs-2026-11-15)). On the owner's request, rendering (vertical clips with captions, hook line, motion and sound effects), a guided `clipper go` command, a ranked `report.html` and a dry-run publish hand-off were added ahead of the spec's phases; see [Making shorts](#making-shorts-go-rank-render-publish). The system is otherwise described below as specified in [`clipper-spec.md`](./clipper-spec.md).
+
+
+### Real-video runs (2026-11-15)
+
+Five public YouTube videos, downloaded to the gitignored `media/` for private evaluation. Judge and generator on `gemini-3-flash-preview` through the free proxy (the default `gemini-3.1-flash-lite` had run out of quota for the day), empty LLM cache per run. Cost uses the code's flat placeholder rate of $0.0005 per 1k tokens, not a real price; the token counts are real. Wall time is mostly waiting out proxy rate limits. Verdicts are an informal read of the transcripts and contact sheets, not a golden-set score.
+
+| Video | Length | Profile | Wall (transcribe) | LLM calls, tokens in/out | Est. cost | Candidates merged → judged → gated → deduped → selected | Verdict |
+|---|---|---|---|---|---|---|---|
+| SmartLess, Steve Martin & Martin Short | 60.0 min | `podcast` | 110 s + 493 s LLM stages | 41, 78k / 8k | $0.043 | 183 → 40 → 37 → 34 → 5 | 3 of 5 good (autograph-card story, USO photo, cold open); top pick is the episode intro; one starts mid-sentence |
+| My First Million, AI app ideas | 38.3 min | `podcast` | 939 s (68 s) | 41, 67k / 9k | $0.038 | 94 → 40 → 35 → 27 → 5 | top 3 usable; one leans on context ("this stuff") |
+| Impractical Jokers, Sal compilation | 36.5 min | `comedy` | 328 s (75 s) | 40, 79k / 8k | $0.044 | 132 → 40 → 37 → 21 → 5 | top 3 are complete bits with clean starts |
+| Dude Perfect, Overtime 52 | 27.4 min | `family` | 1429 s (53 s) | 40, 72k / 9k | $0.041 | 109 → 40 → 33 → 20 → 5 | top 3 good (magician, Long John Silver reveal, cannon); one starts a word early |
+| GTA VI O'Clock ep. 148 | 46.7 min | `gaming-news` | 8139 s (96 s) | 20, 36k / 5k | $0.020 | 96 → 40 → 18 → 17 → 5 | degraded: 21 of 40 judge calls hit the exhausted quota and fell back; top pick good, one starts mid-sentence |
+
+60-minute cost check: 86k tokens for the hour-long episode, $0.043 at the placeholder rate. The $0.50 target allows about $5.80 per million tokens, well above flash-tier list prices, plus about $0.04 per audio hour for transcription. Bugs found on these runs and fixed (429 handling, 3-word atoms, utf-8 transcript, doubled words at chunk boundaries) are in [`DECISIONS.md`](./DECISIONS.md).
 
 ## The problem
 
@@ -22,7 +37,7 @@ Every existing short-form clipper — Opus Clip, Vizard, Choppity — collapses 
 
 Clipper treats clip discovery as the product, not a side effect of rendering. It takes a long mp4, transcribes it, generates a large pool of candidate windows from several independent deterministic and LLM-based generators, has an LLM judge score each candidate on seven named dimensions (hook, value, emotion, curiosity, novelty, completeness, payoff), then deterministically refines boundaries, filters, deduplicates, and greedily selects a diverse final set. Every clip ships with its full score breakdown and a one-line reason grounded in the transcript — never a bare number.
 
-The interesting bet: recall early, precision late. Cheap deterministic generators (discourse breaks, lexical hooks, a coverage safety net) and one long-context LLM pass over the whole transcript over-generate 40-250 raw candidates per episode; only the pre-filtered top set pays for an LLM judge call. The design target is under $0.50 of LLM cost for a 60-minute episode (not yet verified; the 60-minute cost check is still open), while still measuring recall against human-annotated "must find" moments, not just precision on whatever the model happened to select. Rendering, captions, and reframing are explicitly downstream and out of scope until discovery quality is proven — phase 1 ships as a CLI-only Python package with no web, queue, or database.
+The interesting bet: recall early, precision late. Cheap deterministic generators (discourse breaks, lexical hooks, a coverage safety net) and one long-context LLM pass over the whole transcript over-generate 40-250 raw candidates per episode; only the pre-filtered top set pays for an LLM judge call. The design target is under $0.50 of LLM cost for a 60-minute episode (a 60-minute episode used 86k tokens in 41 LLM calls; see [Real-video runs](#real-video-runs-2026-11-15)), while still measuring recall against human-annotated "must find" moments, not just precision on whatever the model happened to select. Rendering, captions, and reframing are explicitly downstream and out of scope until discovery quality is proven — phase 1 ships as a CLI-only Python package with no web, queue, or database.
 
 ## Features
 

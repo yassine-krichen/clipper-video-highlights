@@ -14,6 +14,8 @@ import yaml
 from pydantic import BaseModel, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from clipper.render.options import RenderOptions
+
 ContentType = Literal["podcast", "interview", "lecture", "stream", "auto"]
 Platform = Literal["shorts", "tiktok", "reels", "generic"]
 Transcriber = Literal["groq", "faster_whisper"]
@@ -52,6 +54,25 @@ class ScoringWeights(BaseModel):
 
 
 DEFAULT_SCORING_WEIGHTS = ScoringWeights()
+
+
+class RankingWeights(BaseModel):
+    """weights of the composite 0-100 ranking score shown by `clipper rank` and
+    report.html (clipper/ui/ranking.py). presentation only: selection still
+    uses the spec section 8 score. must sum to 1.0."""
+
+    judge: float = 0.60  # the spec section 8 score itself
+    standalone: float = 0.15  # 100 at standalone_level 0, 0 at level 3
+    boundaries: float = 0.15  # starts and ends on a sentence edge
+    length_fit: float = 0.10  # inside the platform's recommended length
+
+    @model_validator(mode="after")
+    def _validate_sum_to_one(self) -> RankingWeights:
+        total = self.judge + self.standalone + self.boundaries + self.length_fit
+        if abs(total - 1.0) > _WEIGHT_SUM_TOLERANCE:
+            raise ValueError(f"ranking weights must sum to 1.0, got {total}")
+        return self
+
 
 # per-content-type partial overrides, merged onto DEFAULT_SCORING_WEIGHTS
 # (spec section 8: "lecture raises value and completeness, stream raises
@@ -107,6 +128,9 @@ class Config(BaseSettings):
     # `llm_pass` candidates are always kept regardless of this cap -- see
     # `clipper/stages/prefilter.py`.
     judge_cap: int = 40
+    ranking_weights: RankingWeights = RankingWeights()
+    # render stage settings (clipper/render/options.py); cli flags override them.
+    render_options: RenderOptions = RenderOptions()
 
     @field_validator("max_duration_ms")
     @classmethod

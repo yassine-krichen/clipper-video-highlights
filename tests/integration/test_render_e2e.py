@@ -11,7 +11,7 @@ from clipper.render.options import RenderOptions
 from clipper.render.render import measure_loudness
 from clipper.render.run import render_run
 from clipper.ui.wizard import GoChoices, go
-from tests.unit.run_builder import build_run
+from tests.unit.run_builder import FIXTURE_VIDEO, build_run
 
 
 def _probe(path: Path) -> dict:
@@ -47,6 +47,24 @@ def test_render_produces_publishable_vertical_clip(run_dir: Path, style: str, tm
         assert sidecar.sfx_events == [] and sidecar.caption_words == 0
     else:
         assert sidecar.caption_words > 0 and sidecar.hook_text
+
+
+def test_already_vertical_source_renders_to_full_frame_1080x1920(tmp_path: Path):
+    run = build_run(tmp_path / "run")
+    vertical = tmp_path / "vertical.mp4"
+    subprocess.run(
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-t", "70",
+         "-i", str(FIXTURE_VIDEO), "-vf", "crop=270:480,scale=540:960", "-c:v", "libx264",
+         "-preset", "ultrafast", "-c:a", "aac", str(vertical)],
+        check=True,
+    )
+    data = json.loads((run / "input.json").read_text())
+    data["source_path"] = str(vertical)
+    (run / "input.json").write_text(json.dumps(data))
+    (sidecar,) = render_run(run, RenderOptions(style="clean"), clip_ids=["alt_01"], out_dir=tmp_path / "o")
+    v = next(s for s in _probe(tmp_path / "o" / "alt_01.mp4")["streams"] if s["codec_type"] == "video")
+    assert (v["width"], v["height"]) == (1080, 1920)
+    assert sidecar.duration_ms > 0
 
 
 def test_render_by_count_fills_from_the_pool_after_selected_clips(run_dir: Path, tmp_path: Path):

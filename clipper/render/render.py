@@ -7,7 +7,6 @@ directory's selected.json / deduped.json and atoms.json (spec 4.12).
 
 from __future__ import annotations
 
-import json
 import re
 import shutil
 import statistics
@@ -252,19 +251,14 @@ def plan_sfx(
     return events
 
 
-def _parse_loudnorm_json(stderr: str) -> dict:
-    match = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", stderr, re.DOTALL)
-    if not match:
-        raise RenderError("loudnorm did not print its measurement")
-    return json.loads(match.group(0))
-
-
-def measure_loudness(path: Path) -> LoudnessReport:
+def measure_loudness(path: Path, audio_filter: str | None = None) -> LoudnessReport:
     """integrated loudness, true peak and lra of the first audio stream, via
-    ffmpeg's ebur128 filter (the same meter platforms use)."""
+    ffmpeg's ebur128 filter (the same meter platforms use), optionally after
+    `audio_filter`."""
+    chain = f"{audio_filter},ebur128=peak=true" if audio_filter else "ebur128=peak=true"
     result = _run(
         ["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0",
-         "-af", "ebur128=peak=true", "-f", "null", "-"]
+         "-af", chain, "-f", "null", "-"]
     )
     summary = result.stderr[result.stderr.rfind("Summary:") :]
     i_match = re.search(r"I:\s+(-?[\d.]+|-inf) LUFS", summary)
@@ -283,32 +277,31 @@ def measure_loudness(path: Path) -> LoudnessReport:
     )
 
 
-def loudness_filter(mix_wav: Path, opts: ResolvedRenderOptions) -> str:
-    """measure the mix, then one static gain to the target loudness. when that
-    gain would push peaks past the true-peak ceiling, a look-ahead limiter
-    first shaves just those peaks (loudnorm's own fallback is a dynamic mode
-    that pumps and lands a dB or more short of the target)."""
-    result = _run(
-        ["ffmpeg", "-hide_banner", "-nostats", "-i", str(mix_wav),
-         "-af", f"loudnorm=I={opts.target_lufs}:TP={opts.true_peak_db}:print_format=json",
-         "-f", "null", "-"]
-    )
-    m = _parse_loudnorm_json(result.stderr)
-    try:
-        input_i, input_tp = float(m["input_i"]), float(m["input_tp"])
-    except ValueError:
-        return "anull"  # silent mix: nothing to normalize
-    if input_i < -70:
-        return "anull"
-    gain_db = opts.target_lufs - input_i
-    chain = []
+def _gain_and_limit(gain_db: float, true_peak_db: float) -> str:
     # alimiter works on sample peaks; leave 0.7 db for inter-sample peaks.
-    ceiling_db = opts.true_peak_db - 0.7 - gain_db
-    if input_tp > ceiling_db:
-        limit = min(1.0, max(0.0625, 10 ** (ceiling_db / 20)))
-        chain.append(f"alimiter=limit={limit:.5f}:attack=5:release=60:level=false")
-    chain.append(f"volume={gain_db:.2f}dB")
-    return ",".join(chain)
+    limit = 10 ** ((true_peak_db - 0.7) / 20)
+    return f"volume={gain_db:.2f}dB,alimiter=limit={limit:.5f}:attack=5:release=60:level=false"
+
+
+def loudness_filter(mix_wav: Path, opts: ResolvedRenderOptions) -> str:
+    """a static gain to the target loudness followed by a look-ahead limiter
+    at the true-peak ceiling. limiting removes a little loudness on peaky
+    speech, so the gain is corrected on the measured result (up to three
+    cheap audio-only passes). loudnorm's own fallback is a dynamic mode that
+    landed 1-3 lu short on real clips."""
+    first = measure_loudness(mix_wav)
+    if first.integrated_lufs < -70:
+        return "anull"  # silent mix: nothing to normalize
+    gain_db = opts.target_lufs - first.integrated_lufs
+    chain = _gain_and_limit(gain_db, opts.true_peak_db)
+    for _ in range(3):
+        result = measure_loudness(mix_wav, chain)
+        shortfall = opts.target_lufs - result.integrated_lufs
+        if abs(shortfall) <= 0.3:
+            break
+        gain_db += shortfall
+        chain = _gain_and_limit(gain_db, opts.true_peak_db)
+    return chain
 
 
 def render_clip(

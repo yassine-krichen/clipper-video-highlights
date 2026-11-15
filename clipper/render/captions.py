@@ -189,7 +189,7 @@ def caption_events(
     return events
 
 
-def wrap_hook(title: str, uppercase: bool, max_line_chars: int = 22, max_words: int = 14) -> str:
+def wrap_hook(title: str, uppercase: bool, max_line_chars: int = 18, max_words: int = 14) -> str:
     """title -> up to three balanced lines joined with ass line breaks. words
     are never dropped mid-title unless it runs past `max_words`, and then the
     cut is marked with an ellipsis."""
@@ -229,7 +229,7 @@ def build_ass(
     """the complete .ass document for one clip."""
     max_chars = 16 if opts.caption_uppercase else 18
     caption_lines = group_words(words, opts.caption_max_words, max_chars) if opts.captions else []
-    hook_size = 62 if opts.style == "punchy" else 58
+    hook_size = 70 if opts.style == "punchy" else 68
     header = [
         "[Script Info]",
         "ScriptType: v4.00+",

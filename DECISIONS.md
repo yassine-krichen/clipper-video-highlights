@@ -779,8 +779,10 @@ reviewed at each phase boundary (spec section 15).
     talks. measured on a gta6 clip: the opening whoosh sits about 9 db under the speech rms
     around it, a cut whoosh about 19 db under. the owner should still listen once: nothing here
     could be listened to. optional music bed only from a file the user passes (`--music`).
-  - **loudness**: a static gain to -14 lufs followed by a look-ahead limiter (`alimiter`) at
-    -2.2 dbfs sample peak (0.7 db margin under the -1.5 dbtp ceiling for inter-sample peaks).
+  - **loudness**: a static gain to -14 lufs followed by a look-ahead limiter (`alimiter`) run
+    at 4x oversampling with its ceiling 0.4 db under the -1.5 dbtp target (at 48 khz it only
+    saw sample peaks, true peak overshot to +0.2 dbtp, and the safety re-encode then dropped
+    the clip to -15.9 lufs).
     limiting takes some loudness off peaky speech, so the gain is corrected on the measured
     result, up to three audio-only passes. loudnorm was tried first: its single-pass and
     linear two-pass modes both fall back to a dynamic mode when peaks are high, which landed

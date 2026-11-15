@@ -278,9 +278,14 @@ def measure_loudness(path: Path, audio_filter: str | None = None) -> LoudnessRep
 
 
 def _gain_and_limit(gain_db: float, true_peak_db: float) -> str:
-    # alimiter works on sample peaks; leave 0.7 db for inter-sample peaks.
-    limit = 10 ** ((true_peak_db - 0.7) / 20)
-    return f"volume={gain_db:.2f}dB,alimiter=limit={limit:.5f}:attack=5:release=60:level=false"
+    # alimiter only sees sample peaks; at 48 khz inter-sample peaks overshot
+    # its ceiling by up to 2 db on real speech. limiting at 4x oversampling
+    # catches them, and 0.4 db of margin covers the resample back down.
+    limit = 10 ** ((true_peak_db - 0.4) / 20)
+    return (
+        f"volume={gain_db:.2f}dB,aresample=192000,"
+        f"alimiter=limit={limit:.5f}:attack=5:release=60:level=false,aresample=48000"
+    )
 
 
 def loudness_filter(mix_wav: Path, opts: ResolvedRenderOptions) -> str:

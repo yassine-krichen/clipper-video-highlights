@@ -171,6 +171,13 @@ def rank_run(run_dir: Path, cfg: Config | None = None) -> RankedPool:
 
     ranked: list[RankedClip] = []
     for candidate in pool:
+        if candidate.atom_start not in atoms or candidate.atom_end not in atoms:
+            # deduped.json is older than atoms.json (a stage was re-run
+            # mid-way); ranking it against the new atoms would be wrong.
+            raise ValueError(
+                f"{run_dir}: {candidate.id} references atoms missing from atoms.json; "
+                "the run is mid-update, re-run its later stages first"
+            )
         components, flags = score_components(candidate, atoms, bounds)
         key = (candidate.atom_start, candidate.atom_end)
         chosen = selected_by_range.get(key)

@@ -14,7 +14,7 @@
   ![License](https://img.shields.io/badge/license-PolyForm%20Strict-red)
 </div>
 
-> **Status:** phase 1 (extraction engine, CLI only) is implemented and ran end to end on `tests/fixtures/sample_3min.mp4` against the live LLM proxy. Still open from the phase 1 "done when": a real golden set (5 hand-annotated videos) to measure hit@5 / recall_pool / trap_rate, and a 60-minute cost check. The system is described below as specified in [`clipper-spec.md`](./clipper-spec.md).
+> **Status:** phase 1 (extraction engine, CLI only) is implemented and ran end to end on `tests/fixtures/sample_3min.mp4` against the live LLM proxy. Still open from the phase 1 "done when": a real golden set (5 hand-annotated videos) to measure hit@5 / recall_pool / trap_rate, and a 60-minute cost check. On the owner's request, rendering (vertical clips with captions, hook line, motion and sound effects), a guided `clipper go` command, a ranked `report.html` and a dry-run publish hand-off were added ahead of the spec's phases; see [Making shorts](#making-shorts-go-rank-render-publish). The system is otherwise described below as specified in [`clipper-spec.md`](./clipper-spec.md).
 
 ## The problem
 
@@ -135,6 +135,46 @@ Tests: `uv run pytest -m "not slow"` is the fast suite. The unmarked run adds re
 
 Known limits: the proxy sometimes returns segments without word timestamps, so clip edges can then only be as precise as segment edges (see `DECISIONS.md`); the proxy's free upstream models churn, and a stale alias shows up as `judge_fallback_used` events in `log.jsonl` and flat 38.0 scores.
 
+## Making shorts: go, rank, render, publish
+
+The owner moved rendering and an interface into scope ahead of the spec's phases (`DECISIONS.md`, 2026-11-15). Discovery is unchanged; the new commands sit on top of a run directory.
+
+```bash
+uv run clipper recommend media/ep.mp4            # every option with default + recommended value, cost/time estimate; runs nothing
+uv run clipper go media/ep.mp4                   # guided: asks each option (enter = recommended), shows the plan, then runs
+uv run clipper go https://youtu.be/... --no-input --until render   # same, no questions (yt-dlp download)
+uv run clipper go runs/<id> --until render --clips 3               # reuse a finished discovery run
+uv run clipper rank runs/<id>                    # ranked table + runs/<id>/ranked.json + runs/<id>/report.html
+uv run clipper render runs/<id> --clip clip_01,alt_02 --style punchy
+uv run clipper publish runs/<id>                 # dry run hand-off to multi-platform-repurposer
+```
+
+Or `task go -- ...`, `task recommend -- ...`, `task rank -- ...`, `task render -- ...`, `task publish -- ...`.
+
+`--until` picks how far to go: `discover` (clip list only), `pick` (ranked list + report, no transformation, the default), `render` (vertical mp4s), `publish` (prepare the upload). `report.html` opens straight from disk: ranked rows with a preview, the 0-100 score with its parts, the judge's seven dimensions, the reason, the hook line, risk flags, and checkboxes that build the `clipper render` command for exactly the clips you tick.
+
+| Option | Flag | Default | Recommended | Why |
+|---|---|---|---|---|
+| Content profile | `--profile` | `podcast` | closest show type in `configs/` | steers the judge |
+| Run until | `--until` | `pick` | `pick` | look at the report before rendering |
+| Number of clips | `--clips` | 5 | ~1 per 6 min of source, 3-8 (max 3 under 10 min; never more than the 55+ clips of a finished run) | |
+| Clip length | `--min-len` / `--max-len` | 25 / 90 s | 25 / 60 s | under 25 s rarely holds a thought; past 60 s completion drops |
+| Style | `--style` | `clean` | `clean` | `clean`: captions, hook line, subtle motion, one soft whoosh. `punchy`: bolder uppercase captions, stronger pushes, pops. `none`: plain cut |
+| Captions | `--captions/--no-captions` | on | on | most short views start muted |
+| Caption language | `--language` | `auto` | `auto` | captions follow the transcript |
+| Sound effects | `--sfx/--no-sfx` | on | on | always mixed under the voice |
+| Platforms | `--platforms` | `youtube-shorts` | `youtube-shorts` | the only one the repurposer can upload to |
+| Privacy | `--privacy` | `private` | `private` | check in Studio first |
+| Publish mode | `--live`, `--yes` | dry run | dry run | a real upload needs both flags and YouTube consent |
+
+`clipper render` also takes `--reframe blur|crop`, `--hook/--no-hook`, `--zoom/--no-zoom`, `--transitions/--no-transitions`, `--profanity off|mask|bleep`, `--music FILE` (your own bed; nothing is bundled), `--riser`, `--clips N` and `--out DIR`.
+
+What a render does (`clipper/render/`, ffmpeg + numpy only): frame-accurate cut; 1080x1920 with a blurred fill behind 16:9 footage (baked-in letterbox bars are detected and cropped) or a cover crop for vertical footage; word-level karaoke captions rendered by libass inside the TikTok/Shorts safe zones; a 1.6 s hook line from the judge's title; a slow push plus short pushes on emphasised words; crossfades between segments; synthesized whoosh/pop/riser effects ducked under speech; loudness to -14 LUFS with true peak at or below -1 dBTP, re-measured with `ebur128` and written to the sidecar `clips/<id>.json`.
+
+The ranking score is `0.60*judge + 0.15*standalone + 0.15*clean boundaries + 0.10*length fit`, weights in `ranking_weights` of the config. It only orders the list; `select` is unchanged.
+
+`publish` writes `metadata.json` per clip and calls `../my-youtube-content-automation/multi-platform-repurposer` (`repurpose.py --mode same-format`, or `CLIPPER_REPURPOSER_DIR`) as a subprocess. Nothing is uploaded unless you pass `--live --yes`, and the repurposer's YouTube consent (`task auth-youtube` there) has not been done yet.
+
 ## Configuration
 
 Resolved per run from `config.yaml`, all keys optional:
@@ -152,14 +192,16 @@ Resolved per run from `config.yaml`, all keys optional:
 | `transcriber` | `groq` | `groq \| faster_whisper` |
 | `llm_generator` / `llm_judge` | `gemini-flash` | Model alias, resolved via `clipper/llm/registry.py` |
 | `embedder` | `local` | `local \| api` |
-| `render` / `captions` / `reframe` | `false` / `false` / `none` | Phase 2+, 3+, 4+ respectively |
+| `render` / `captions` / `reframe` | `false` / `false` / `none` | Spec placeholders, not read; use `render_options` |
+| `render_options` | `{style: clean}` | Any `clipper render` setting (`style`, `reframe`, `captions`, `hook_card`, `sfx`, `zoom`, `transitions`, `profanity`, `music_path`, `target_lufs`, ...); cli flags win |
+| `ranking_weights` | `{judge: .60, standalone: .15, boundaries: .15, length_fit: .10}` | Composite ranking score weights, must sum to 1 |
 
 ## Roadmap
 
 | Status | Phase |
 |---|---|
 | ✅ (eval set pending) | **Phase 1** — extraction engine, CLI only: probe → transcribe → atomize → generate → prefilter → judge → refine (contiguous) → gate → dedupe → select, plus `inspect`/`cost`/`eval` |
-| 🔲 | **Phase 2** — accurate cut + loudnorm render, real audio features (rms/silence), audio-event generator |
+| 🟡 | **Phase 2** — accurate cut + loudness render done (with captions, hook, sfx, reframe pulled forward, see above); real audio features (rms/silence) and the audio-event generator still open |
 | 🔲 | **Phase 3** — burned-in captions, multi-segment clips, FastAPI service + Postgres job queue, object storage |
 | 🔲 | **Phase 4** — Next.js review UI (approve/reject/adjust by dragging on transcript), center/face reframing, optional diarization |
 | 🔲 | **Phase 5** — native-video (g7) generator, per-project knowledge injection, learned prefilter trained on review data, evaluated against the heuristic before it's allowed to replace it |

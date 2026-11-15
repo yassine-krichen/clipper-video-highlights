@@ -23,3 +23,28 @@ tasks:
     desc: Run the test suite (pytest; slow model tests included - add -- -m "not slow" to skip)
     cmds:
       - uv run pytest {{.CLI_ARGS}}
+
+  go:
+    desc: Guided run, e.g. task go -- media/ep.mp4 (or a url, or runs/<id>); add --no-input to take recommended values
+    cmds:
+      - uv run clipper go {{.CLI_ARGS}}
+
+  recommend:
+    desc: Print recommended and default options for a video without running anything, e.g. task recommend -- media/ep.mp4
+    cmds:
+      - uv run clipper recommend {{.CLI_ARGS}}
+
+  rank:
+    desc: Ranked clip table + report.html for a run, e.g. task rank -- runs/<id>
+    cmds:
+      - uv run clipper rank {{.CLI_ARGS}}
+
+  render:
+    desc: Render vertical clips for a run, e.g. task render -- runs/<id> --clip clip_01,alt_02 --style clean
+    cmds:
+      - uv run clipper render {{.CLI_ARGS}}
+
+  publish:
+    desc: Dry-run hand-off of rendered clips to multi-platform-repurposer (real upload only with --live --yes)
+    cmds:
+      - uv run clipper publish {{.CLI_ARGS}}

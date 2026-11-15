@@ -715,3 +715,90 @@ reviewed at each phase boundary (spec section 15).
   - **first live run** (sample_3min.mp4, mostly crowd noise, 77 words): 1 clip selected, llm cost
     about $0.001. some judge calls still fell back (flat 38.0 scores) because of upstream
     flakiness, which the stage handles as designed.
+
+- 2026-11-15: **owner override: render, transformation and an interface are now in scope.** the
+  owner explicitly overrode the spec's "rendering/captions/reframing out of scope until phase
+  2-4" rule and asked for the transformation step (sound effects, transitions, subtitle text),
+  a clear interface showing every option with recommended and default values, the ability to
+  stop at the clipping step or run through to publishing, and a ranking that says which clips
+  to pick. phase-1 discovery behavior is unchanged; everything new is in `clipper/render/` and
+  `clipper/ui/`, wired into `cli.py` with one `register()` call. judgment calls:
+  - **interface = cli wizard + static html report, not a web app.** `clipper go <video|url|run>`
+    asks each question with the recommended value pre-filled (rich prompts; rich already ships
+    with typer, so no new dependency) and every question has a flag; `--no-input` takes the
+    recommended value for anything unset, so the same command scripts. `report.html` per run is
+    self-contained (inline css/js, no server, no network): ranked rows with a video preview
+    (rendered clip if present, else the source with a `#t=start,end` fragment), score bars,
+    flags, and checkboxes that build a copyable `clipper render ... --clip ids` command. a web
+    app would need a server and a build step for what is a pick-from-a-list task.
+  - **stages for `--until`**: `discover` (stop at selected.json), `pick` (rank + report, no
+    transformation; the recommended default), `render`, `publish`.
+  - **composite ranking score** (`clipper/ui/ranking.py`, weights `Config.ranking_weights`):
+    `0.60*judge score + 0.15*standalone ((3-level)/3*100) + 0.15*boundaries (50 per clean edge)
+    + 0.10*length_fit (100 inside the recommended length)`. presentation only: select still
+    uses the spec section 8 score, so eval numbers do not move. the pool ranked is
+    `deduped.json` (everything that survived gate + dedupe), so runners-up get ids `alt_NN` and
+    can be rendered. risk flags: starts/ends mid-sentence (dependent opener or no terminal
+    punctuation and no 500ms pause), needs earlier context (level >= 2) / small context gap
+    (level 1), trap-like (hook >= 7 with payoff or completeness <= 4), judge fallback (flat
+    5s), longer/shorter than the recommended length, overlaps a better-ranked clip.
+  - **recommended values**: clip length 25-60 s for shorts/tiktok/reels (90 s for generic);
+    clip count about one per 6 minutes of source, 3-8, at most 3 under 10 minutes, and never
+    more than the clips scoring 55+ once a run exists. cost estimate uses the llm client's own
+    placeholder price, so it matches `clipper cost`, and says so.
+  - **captions via libass, not drawtext**: drawtext is unusable here (no fontconfig config).
+    the ass file and a copy of the font sit in a temp dir and ffmpeg runs with that dir as cwd,
+    so the `ass=` filter needs no windows path escaping. font: segoe ui bold (clean) / segoe ui
+    black (punchy), falling back to arial bold or dejavu. karaoke = one event per word with the
+    active word in a warm yellow (#ffd54a, not pure yellow), 3 words per line max, breaks at
+    punctuation and 350 ms pauses, lone trailing words merged. safe zones: margins 150 left and
+    right (symmetric so text stays centred), caption baseline 190 px under a letterboxed
+    picture or 470 px from the bottom for full-bleed. a word's display time is capped at
+    1.2 s because segment-interpolated timings (see the 2026-10-04 entry) can stretch one word
+    across a long noisy stretch.
+  - **hook card**: the judge title (there is no separate hook field), all words kept (up to 14,
+    then an ellipsis), balanced over up to 3 lines, shown for 1.6 s with a fade. first version
+    used per-line opaque boxes; they overlapped unevenly and looked cheap, replaced by the same
+    outline + shadow treatment as captions.
+  - **reframe**: blur fill by default (blurred at 1/5 size, darkened 8%), center crop with
+    `--reframe crop`, no face tracking. sources at or narrower than 0.7 w/h are treated as
+    vertical and cover-cropped. baked-in letterbox bars (common on movie-channel uploads) are
+    detected with cropdetect over a few seconds of the clip and cropped first, otherwise blur
+    fill shows black bands.
+  - **motion**: a slow 3-4% push across the clip plus a quick push (3.5% clean, 6% punchy) on
+    emphasis words, done with `scale` `eval=frame` + `crop` before the text is drawn so
+    captions never move. emphasis = words at least 3 db louder than the clip's median word,
+    not a stopword, spaced at least 12 s (clean) / 6 s (punchy) apart, clear of the hook.
+    multi-segment clips get a 250 ms crossfade (`xfade`/`acrossfade`) plus a push and a whoosh
+    at each cut. phase-1 select never produces multi-segment clips yet, so this path is only
+    exercised by tests and a synthetic demo.
+  - **sound effects** are synthesized in numpy with a fixed seed (whoosh = filtered noise with
+    a brightness sweep, pop = falling sine, riser = rising tone + noise, censor beep = 1 khz);
+    no audio assets are bundled or downloaded. levels are relative to the clip's speech rms,
+    and a peak envelope follower on the speech ducks the effect bus by 6 db while someone
+    talks. measured on a gta6 clip: the opening whoosh sits about 9 db under the speech rms
+    around it, a cut whoosh about 19 db under. the owner should still listen once: nothing here
+    could be listened to. optional music bed only from a file the user passes (`--music`).
+  - **loudness**: a static gain to -14 lufs followed by a look-ahead limiter (`alimiter`) at
+    -2.2 dbfs sample peak (0.7 db margin under the -1.5 dbtp ceiling for inter-sample peaks).
+    limiting takes some loudness off peaky speech, so the gain is corrected on the measured
+    result, up to three audio-only passes. loudnorm was tried first: its single-pass and
+    linear two-pass modes both fall back to a dynamic mode when peaks are high, which landed
+    1-3 lu short (-15.0, -16.8) on real clips. output is re-measured with ebur128; if aac pushed
+    true peak above -1.0 dbtp the audio is re-encoded with the overshoot taken off.
+  - **publish** does not reimplement uploading. it writes the repurposer's `metadata.json`
+    shape and runs its legacy single-video cli (`repurpose.py --input clip.mp4 --mode
+    same-format ...`) as a subprocess. the publishing hub (`publish --handoff`) was not used:
+    its shorts targets re-run the repurposer's own clip selector, which would cut an already
+    finished 45 s short down to a 30 s window. dry run = no `--upload` (the repurposer then
+    only writes per-platform files and request json). `--live` adds `--upload --once`; the
+    repurposer still sends nothing without `--yes`, which clipper only passes when the user
+    gave `--live --yes`. youtube consent (`task auth-youtube` in the repurposer) is the
+    owner's step. the repurposer path is found next to this repo or via
+    `CLIPPER_REPURPOSER_DIR`.
+  - spec 4.12's `--vertical`/`--captions` render flags became `--style` plus per-element
+    toggles (`--captions/--no-captions`, `--hook`, `--sfx`, `--zoom`, `--transitions`,
+    `--profanity off|mask|bleep`, `--reframe blur|crop`); vertical is always on. the old
+    `render`/`captions`/`reframe` config keys stay as phase placeholders and are not read;
+    `render_options:` in a config yaml is.
+  - loudness target -14 lufs (platform norm for shorts) instead of spec 4.12's -16.

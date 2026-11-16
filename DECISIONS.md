@@ -878,3 +878,9 @@ reviewed at each phase boundary (spec section 15).
     measured.
   - still open: the golden set (hit@5, recall_pool, trap_rate need human annotations;
     spec 11.1). the per-run numbers are in the readme status table.
+
+
+- **2026-11-16: focus and live-clipper plan (owner direction).** priority content is prank and
+  stranger-interaction comedy (Impractical Jokers first; NicolasCold, Bonsov and Family Friendly
+  once the owner confirms the links). podcasts stay supported but get no more tuning. a live
+  Twitch auto-clipper for GTA 6 launch is designed but not built; see docs/NEXT.md.

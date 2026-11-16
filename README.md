@@ -221,6 +221,8 @@ Resolved per run from `config.yaml`, all keys optional:
 | 🔲 | **Phase 4** — Next.js review UI (approve/reject/adjust by dragging on transcript), center/face reframing, optional diarization |
 | 🔲 | **Phase 5** — native-video (g7) generator, per-project knowledge injection, learned prefilter trained on review data, evaluated against the heuristic before it's allowed to replace it |
 
+Next steps, the prank/stranger-comedy focus (podcasts deprioritized) and the live Twitch clipper design are in [`docs/NEXT.md`](./docs/NEXT.md).
+
 Each phase ends with a git tag and does not start the next until its "done when" criteria hold ([`clipper-spec.md`](./clipper-spec.md) section 12).
 
 ## License

@@ -32,7 +32,24 @@ _MODEL_ALIASES: dict[str, str] = {
     "gemini-pro": "gemini-3-flash-preview",
     "groq-llama": "llama-3.3-70b-fp8-fast",
     "claude-sonnet": "claude-sonnet-4-5",
+    # added 2026-11-18 for the live clipper, per freellmapi docs/en/CAPACITY.md: gemma rows
+    # carry 1000 requests/day per key, the gemini 3.x previews only 20.
+    "gemma-31b": "gemma-4-31b-it",
+    "gemini-3-flash": "gemini-3-flash-preview",
 }
+
+# sent as freellmapi's `X-Fallback-Models` header: the pinned model's whole key
+# pool is tried first, then each fallback in order. an alias without an entry
+# gets no header, so it stays a strict pin (the proxy's default).
+_DEFAULT_FALLBACKS: dict[str, tuple[str, ...]] = {
+    "gemma-31b": ("gpt-oss-120b", "llama-3.3-70b"),
+    "gemini-3-flash": ("gemini-2.5-flash", "gemini-3.5-flash", "nemotron-3-super-120b"),
+}
+
+
+def default_fallback_models(alias: str) -> tuple[str, ...]:
+    """the fallback model ids sent with `alias`'s calls (empty: strict pin)."""
+    return _DEFAULT_FALLBACKS.get(alias, ())
 
 
 class UnknownModelAliasError(Exception):

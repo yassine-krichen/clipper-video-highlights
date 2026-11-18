@@ -285,7 +285,9 @@ def _words_from_segments(segments: list[dict]) -> list[Word]:
     return words
 
 
-def _parse_transcription_response(response: TranscriptionVerbose) -> Transcript:
+def _parse_transcription_response(
+    response: TranscriptionVerbose, model: str = _MODEL
+) -> Transcript:
     words = [
         Word(
             text=w.word,
@@ -305,7 +307,7 @@ def _parse_transcription_response(response: TranscriptionVerbose) -> Transcript:
         words=words,
         segments=segments,
         provider=_PROVIDER,
-        model=_MODEL,
+        model=model,
     )
 
 
@@ -315,13 +317,16 @@ class GroqTranscriber:
     `_CHUNK_DURATION_MS` in one call; longer audio is chunked and stitched.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, model: str = _MODEL) -> None:
+        # `model` is sent as-is: freellmapi routes "whisper-1" / "auto" over every
+        # configured whisper deployment, a provider id pins one.
         self._client = _build_client()
+        self._model = model
 
     def _transcribe_single(self, wav: Path, language: str | None) -> Transcript:
         with wav.open("rb") as audio_file:
             kwargs: dict[str, object] = {
-                "model": _MODEL,
+                "model": self._model,
                 "file": audio_file,
                 "response_format": "verbose_json",
                 "timestamp_granularities": ["word", "segment"],
@@ -329,7 +334,7 @@ class GroqTranscriber:
             if language is not None:
                 kwargs["language"] = language
             response = self._client.audio.transcriptions.create(**kwargs)
-        return _parse_transcription_response(response)
+        return _parse_transcription_response(response, self._model)
 
     def transcribe(self, wav: Path, language: str | None) -> Transcript:
         chunks = chunk_wav(wav)

@@ -474,3 +474,57 @@ class TestRateLimitWaitMs:
         monkeypatch.setattr(client.time, "time", lambda: 1000.0)
         exc = _rate_limit_error({"error": {"retryAtMs": 1}})
         assert client._rate_limit_wait_ms(exc, 3) == 1000
+
+
+class TestFallbackModelsHeader:
+    async def _call(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, **kwargs: object
+    ) -> dict:
+        calls: list[dict] = []
+
+        async def fake_create(**create_kwargs: object) -> SimpleNamespace:
+            calls.append(create_kwargs)
+            return _fake_completion(json.dumps({"value": 1}))
+
+        monkeypatch.setattr(
+            client,
+            "_build_client",
+            lambda: SimpleNamespace(
+                chat=SimpleNamespace(completions=SimpleNamespace(create=fake_create))
+            ),
+        )
+        await complete_structured(
+            run_dir=tmp_path / "run",
+            prompt_version="test_v1",
+            system_prompt="system",
+            user_prompt="user",
+            response_model=_TestResponse,
+            temperature=0.0,
+            **kwargs,
+        )
+        return calls[0]
+
+    @pytest.mark.asyncio
+    async def test_alias_default_fallbacks_are_sent_as_header(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        call = await self._call(tmp_path, monkeypatch, model_alias="gemma-31b")
+        assert call["model"] == "gemma-4-31b-it"
+        assert call["extra_headers"] == {"X-Fallback-Models": "gpt-oss-120b, llama-3.3-70b"}
+
+    @pytest.mark.asyncio
+    async def test_explicit_fallbacks_override_and_empty_sends_no_header(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        call = await self._call(
+            tmp_path, monkeypatch, model_alias="gemma-31b", fallback_models=["auto"]
+        )
+        assert call["extra_headers"] == {"X-Fallback-Models": "auto"}
+        llm_cache_dir = tmp_path / "run" / "llm_cache"
+        for cached in llm_cache_dir.glob("*.json"):
+            cached.unlink()  # same prompt: clear the run cache so the next call is a real one
+        monkeypatch.setattr(llm_cache, "_GLOBAL_CACHE_DIR", tmp_path / "global_cache_2")
+        call = await self._call(
+            tmp_path, monkeypatch, model_alias="gemini-flash", fallback_models=[]
+        )
+        assert "extra_headers" not in call

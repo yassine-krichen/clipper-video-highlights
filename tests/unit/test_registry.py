@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from clipper.llm.registry import UnknownModelAliasError, resolve_model_alias
+from clipper.llm.registry import (
+    UnknownModelAliasError,
+    default_fallback_models,
+    resolve_model_alias,
+)
 
 
 class TestResolveModelAlias:
@@ -18,3 +22,12 @@ class TestResolveModelAlias:
     def test_raises_clear_error_for_unknown_alias(self) -> None:
         with pytest.raises(UnknownModelAliasError, match="not-a-real-alias"):
             resolve_model_alias("not-a-real-alias")
+
+
+class TestDefaultFallbackModels:
+    def test_gemma_alias_falls_back_to_gpt_oss_then_llama(self) -> None:
+        assert resolve_model_alias("gemma-31b") == "gemma-4-31b-it"
+        assert default_fallback_models("gemma-31b") == ("gpt-oss-120b", "llama-3.3-70b")
+
+    def test_alias_without_fallbacks_stays_a_strict_pin(self) -> None:
+        assert default_fallback_models("gemini-flash") == ()

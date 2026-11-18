@@ -147,6 +147,29 @@ class TestGroqTranscriberTranscribe:
         assert captured_kwargs["response_format"] == "verbose_json"
         assert captured_kwargs["timestamp_granularities"] == ["word", "segment"]
 
+    def test_sends_and_records_a_chosen_model(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        _freellm_env: None,
+        _recorded_response: TranscriptionVerbose,
+    ) -> None:
+        wav_path = tmp_path / "audio.wav"
+        _make_short_wav(wav_path)
+        transcriber = GroqTranscriber(model="whisper-1")
+        captured_kwargs: dict[str, object] = {}
+
+        def _fake_create(**kwargs: object) -> TranscriptionVerbose:
+            captured_kwargs.update(kwargs)
+            return _recorded_response
+
+        monkeypatch.setattr(transcriber._client.audio.transcriptions, "create", _fake_create)
+
+        transcript = transcriber.transcribe(wav_path, language=None)
+
+        assert captured_kwargs["model"] == "whisper-1"
+        assert transcript.model == "whisper-1"
+
 
 class TestWordsFromSegments:
     def test_spreads_segment_duration_over_words_by_length(self) -> None:

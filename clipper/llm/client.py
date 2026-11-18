@@ -24,6 +24,7 @@ import json
 import os
 import time
 import uuid
+from collections.abc import Sequence
 from pathlib import Path
 
 from openai import AsyncOpenAI, RateLimitError
@@ -31,7 +32,7 @@ from openai.types.chat import ChatCompletion
 from pydantic import BaseModel, ValidationError
 
 from clipper.llm import cache
-from clipper.llm.registry import resolve_model_alias
+from clipper.llm.registry import default_fallback_models, resolve_model_alias
 from clipper.util.log import append_event, record_stat
 
 _MAX_ATTEMPTS = 3
@@ -258,6 +259,7 @@ async def complete_structured[ResponseModelT: BaseModel](
     user_prompt: str,
     response_model: type[ResponseModelT],
     temperature: float,
+    fallback_models: Sequence[str] | None = None,
 ) -> ResponseModelT:
     """make one cached, structured-output llm call and return an instance
     of `response_model`.
@@ -272,8 +274,17 @@ async def complete_structured[ResponseModelT: BaseModel](
     json / schema validation failure, appending the validation error to the
     next attempt's user prompt so the model can self-correct (spec section
     7). raises `LLMSchemaError` if every attempt fails.
+
+    `fallback_models` go to the proxy as `X-Fallback-Models` (tried in order
+    once the pinned model's keys are spent). None uses the alias's registry
+    default, an empty list sends no header. they are not part of the cache
+    key: a fallback answers the same prompt.
     """
     model = resolve_model_alias(model_alias)
+    fallbacks = default_fallback_models(model_alias) if fallback_models is None else fallback_models
+    extra: dict[str, object] = (
+        {"extra_headers": {"X-Fallback-Models": ", ".join(fallbacks)}} if fallbacks else {}
+    )
     key = cache.cache_key(model, prompt_version, system_prompt + user_prompt)
 
     append_event(
@@ -320,6 +331,7 @@ async def complete_structured[ResponseModelT: BaseModel](
                 ],
                 response_format=response_format,
                 temperature=temperature,
+                **extra,
             )
             raw_content = completion.choices[0].message.content or ""
             last_raw = raw_content

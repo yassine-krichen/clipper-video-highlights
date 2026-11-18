@@ -892,3 +892,13 @@ reviewed at each phase boundary (spec section 15).
   atomize -> one judge call on the atoms around the spike -> refine -> ranking composite, reusing
   `_judge_one`, `refine_candidate` and `score_components` unchanged. it imports the groq
   transcriber directly rather than `stages/transcribe.py`, so a window never loads faster-whisper.
+
+- **2026-11-18: proxy fallback header and a configurable transcription model.** freellmapi now
+  treats a concrete model id as a strict pin and accepts `X-Fallback-Models` for siblings
+  (freellmapi docs/en/CAPACITY.md). `complete_structured` takes `fallback_models`; when the caller
+  passes none it uses the alias's default from `registry.py`, so every judge call on the new
+  `gemma-31b` alias (gemma-4-31b-it, 1000 requests/day per key) falls back to gpt-oss-120b, then
+  llama-3.3-70b, without a config change. aliases without defaults send no header and stay
+  pinned, as before. `GroqTranscriber(model=...)` lets the live clipper send `whisper-1`, which
+  the proxy routes over every configured whisper deployment (checked live: it answered from groq
+  whisper-large-v3-turbo); the default stays the pinned groq id.

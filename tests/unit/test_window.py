@@ -63,7 +63,9 @@ def _patch_llm(monkeypatch: pytest.MonkeyPatch, content: str) -> list[dict]:
     monkeypatch.setattr(
         llm_client,
         "_build_client",
-        lambda: SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=fake_create))),
+        lambda: SimpleNamespace(
+            chat=SimpleNamespace(completions=SimpleNamespace(create=fake_create))
+        ),
     )
     return calls
 
@@ -150,3 +152,23 @@ class TestTranscribeWindow:
         assert (tmp_path / "w" / "audio.wav").stat().st_size > 1_000_000
         assert [a.text for a in atoms] == ["no way he did that.", "that was insane!"]
         assert json.loads((tmp_path / "w" / "atoms.json").read_text(encoding="utf-8"))[1]["id"] == 1
+
+    def test_uses_an_injected_transcriber_instead_of_groq(self, tmp_path: Path) -> None:
+        from clipper.types import Transcript, Word
+
+        class LocalStub:
+            def transcribe(self, wav: Path, language: str | None) -> Transcript:
+                assert wav.is_file()
+                words = [Word(text="hello.", start_ms=0, end_ms=400)]
+                return Transcript(
+                    language="en",
+                    duration_ms=180_000,
+                    words=words,
+                    segments=[],
+                    provider="stub",
+                    model="stub",
+                )
+
+        atoms = window.transcribe_window(_FIXTURE, tmp_path / "w", transcriber=LocalStub())
+
+        assert [a.text for a in atoms] == ["hello."]

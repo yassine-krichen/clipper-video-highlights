@@ -27,6 +27,7 @@ from clipper.media.ffmpeg import extract_audio
 from clipper.stages.atomize import atomize_words
 from clipper.stages.judge import _judge_one
 from clipper.stages.refine import refine_candidate
+from clipper.transcribers.base import Transcriber
 from clipper.transcribers.groq import GroqTranscriber
 from clipper.types import Atom, Candidate, RefinedCandidate, Word
 from clipper.ui.ranking import composite_score, score_components
@@ -47,20 +48,28 @@ class WindowResult(BaseModel):
     words: list[Word]  # words inside the refined clip, window timeline
 
 
-def transcribe_window(video: Path, run_dir: Path, language: str | None = None) -> list[Atom]:
-    """extract `video`'s audio, transcribe it with groq and atomize it.
-    writes `audio.wav`, `transcript.json` and `atoms.json` into `run_dir`.
-    returns an empty list when the window has no speech."""
+def transcribe_window(
+    video: Path,
+    run_dir: Path,
+    language: str | None = None,
+    transcriber: Transcriber | None = None,
+) -> list[Atom]:
+    """extract `video`'s audio, transcribe it (groq unless `transcriber` is
+    given) and atomize it. writes `audio.wav`, `transcript.json` and
+    `atoms.json` into `run_dir`. returns an empty list when the window has no
+    speech."""
     run_dir.mkdir(parents=True, exist_ok=True)
     audio = run_dir / "audio.wav"
     extract_audio(video, audio)
-    transcript = GroqTranscriber().transcribe(audio, language)
+    transcript = (transcriber or GroqTranscriber()).transcribe(audio, language)
     (run_dir / "transcript.json").write_text(transcript.model_dump_json(indent=2), encoding="utf-8")
     atoms = atomize_words(transcript.words) if transcript.words else []
     (run_dir / "atoms.json").write_text(
         json.dumps([a.model_dump() for a in atoms], indent=2), encoding="utf-8"
     )
-    append_event(run_dir, _STAGE, "transcribed", {"words": len(transcript.words), "atoms": len(atoms)})
+    append_event(
+        run_dir, _STAGE, "transcribed", {"words": len(transcript.words), "atoms": len(atoms)}
+    )
     return atoms
 
 
@@ -73,7 +82,9 @@ def focus_candidate(atoms: list[Atom], focus_ms: int, lead_ms: int, tail_ms: int
     low, high = focus_ms - lead_ms, focus_ms + tail_ms
     inside = [a for a in atoms if a.end_ms > low and a.start_ms < high]
     if not inside:
-        nearest = min(atoms, key=lambda a: min(abs(a.start_ms - focus_ms), abs(a.end_ms - focus_ms)))
+        nearest = min(
+            atoms, key=lambda a: min(abs(a.start_ms - focus_ms), abs(a.end_ms - focus_ms))
+        )
         inside = [nearest]
     return Candidate(
         id=_CANDIDATE_ID,
@@ -119,7 +130,9 @@ def judge_window(
         refined, atoms_by_id, (cfg.min_duration_ms, cfg.max_duration_ms)
     )
     words = [
-        word for i in range(refined.atom_start, refined.atom_end + 1) for word in atoms_by_id[i].words
+        word
+        for i in range(refined.atom_start, refined.atom_end + 1)
+        for word in atoms_by_id[i].words
     ]
     result = WindowResult(
         candidate=refined,

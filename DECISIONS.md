@@ -884,3 +884,11 @@ reviewed at each phase boundary (spec section 15).
   stranger-interaction comedy (Impractical Jokers first; NicolasCold, Bonsov and Family Friendly
   once the owner confirms the links). podcasts stay supported but get no more tuning. a live
   Twitch auto-clipper for GTA 6 launch is designed but not built; see docs/NEXT.md.
+
+- **2026-11-18: window mode (`clipper/window.py`) for the live clipper.** my-live-stream-auto-clipper
+  cuts a ~60 s window around a chat/audio spike and needs one judged, boundary-refined clip from
+  it. the full pipeline cannot take that input (probe rejects sources under 60 s, and generate /
+  prefilter / select exist to search a long pool), so window mode runs extract audio -> groq ->
+  atomize -> one judge call on the atoms around the spike -> refine -> ranking composite, reusing
+  `_judge_one`, `refine_candidate` and `score_components` unchanged. it imports the groq
+  transcriber directly rather than `stages/transcribe.py`, so a window never loads faster-whisper.

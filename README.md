@@ -14,22 +14,18 @@
   ![License](https://img.shields.io/badge/license-PolyForm%20Strict-red)
 </div>
 
-> **Status:** phase 1 (extraction engine, CLI only) is implemented and ran end to end on `tests/fixtures/sample_3min.mp4` against the live LLM proxy. Still open from the phase 1 "done when": a real golden set (5 hand-annotated videos) to measure hit@5 / recall_pool / trap_rate. The 60-minute cost check was run on 2026-11-15 (see [Real-video runs](#real-video-runs-2026-11-15)). On the owner's request, rendering (vertical clips with captions, hook line, motion and sound effects), a guided `clipper go` command, a ranked `report.html` and a dry-run publish hand-off were added ahead of the spec's phases; see [Making shorts](#making-shorts-go-rank-render-publish). The system is otherwise described below as specified in [`clipper-spec.md`](./clipper-spec.md).
+> **Status:** the discovery pipeline (phase 1 of the spec) plus rendering, a guided `clipper go` command, a ranked `report.html` and a dry-run publish hand-off work from the CLI. Developed and run on Windows. The main gap: there is no human-annotated golden set yet, so clip quality (hit@5, recall_pool, trap_rate) is unmeasured. See [Status and open work](#status-and-open-work).
 
+## Quick start
 
-### Real-video runs (2026-11-15)
+Needs Python 3.12, [uv](https://docs.astral.sh/uv/), ffmpeg and ffprobe on PATH (yt-dlp too for URL input), and an OpenAI-compatible endpoint for chat and Whisper calls; the default is a [freellmapi](https://github.com/Yassinekrn/freellmapi) proxy.
 
-Five public YouTube videos, downloaded to the gitignored `media/` for private evaluation. Judge and generator on `gemini-3-flash-preview` through the free proxy (the default `gemini-3.1-flash-lite` had run out of quota for the day), empty LLM cache per run. Cost uses the code's flat placeholder rate of $0.0005 per 1k tokens, not a real price; the token counts are real. Wall time is mostly waiting out proxy rate limits. Verdicts are an informal read of the transcripts and contact sheets, not a golden-set score.
-
-| Video | Length | Profile | Wall (transcribe) | LLM calls, tokens in/out | Est. cost | Candidates merged → judged → gated → deduped → selected | Verdict |
-|---|---|---|---|---|---|---|---|
-| SmartLess, Steve Martin & Martin Short | 60.0 min | `podcast` | 110 s + 493 s LLM stages | 41, 78k / 8k | $0.043 | 183 → 40 → 37 → 34 → 5 | 3 of 5 good (autograph-card story, USO photo, cold open); top pick is the episode intro; one starts mid-sentence |
-| My First Million, AI app ideas | 38.3 min | `podcast` | 939 s (68 s) | 41, 67k / 9k | $0.038 | 94 → 40 → 35 → 27 → 5 | top 3 usable; one leans on context ("this stuff") |
-| Impractical Jokers, Sal compilation | 36.5 min | `comedy` | 328 s (75 s) | 40, 79k / 8k | $0.044 | 132 → 40 → 37 → 21 → 5 | top 3 are complete bits with clean starts |
-| Dude Perfect, Overtime 52 | 27.4 min | `family` | 1429 s (53 s) | 40, 72k / 9k | $0.041 | 109 → 40 → 33 → 20 → 5 | top 3 good (magician, Long John Silver reveal, cannon); one starts a word early |
-| GTA VI O'Clock ep. 148 | 46.7 min | `gaming-news` | 8139 s (96 s) | 20, 36k / 5k | $0.020 | 96 → 40 → 18 → 17 → 5 | degraded: 21 of 40 judge calls hit the exhausted quota and fell back; top pick good, one starts mid-sentence |
-
-60-minute cost check: 86k tokens for the hour-long episode, $0.043 at the placeholder rate. The $0.50 target allows about $5.80 per million tokens, well above flash-tier list prices, plus about $0.04 per audio hour for transcription. Bugs found on these runs and fixed (429 handling, 3-word atoms, utf-8 transcript, doubled words at chunk boundaries) are in [`DECISIONS.md`](./DECISIONS.md).
+```bash
+uv sync                      # the first run takes several minutes (torch, for local embeddings)
+cp .env.example .env         # FREELLM_BASE_URL (ends in /v1) and FREELLM_API_KEY
+uv run clipper go tests/fixtures/sample_3min.mp4    # guided: asks each option, enter = recommended
+uv run python -m pytest -m "not slow"               # fast suite, no network or keys
+```
 
 ## The problem
 
@@ -112,10 +108,14 @@ clipper/
   CLAUDE.md                 working rules, kept in sync with clipper-spec.md
   clipper/
     cli.py  config.py  types.py  pipeline.py  report.py
+    window.py       judge + refine one short transcript window (used by the live clipper)
+    render/         options.py captions.py sfx.py layout.py render.py run.py publish.py
+    ui/             commands.py wizard.py recommend.py ranking.py report_html.py
+    util/           timing, logging, hashing, atomic writes, silence
     llm/            client.py cache.py registry.py
     prompts/        generator_v1.md judge_v1.md
     stages/         probe.py transcribe.py atomize.py generate.py
-                     prefilter.py judge.py refine.py gate.py dedupe.py select.py   (render.py: phase 2)
+                     prefilter.py judge.py refine.py gate.py dedupe.py select.py
     generators/     llm_pass.py discourse.py lexical.py coverage.py
     transcribers/   groq.py faster_whisper.py
     embed/          local.py api.py
@@ -124,17 +124,15 @@ clipper/
   tests/
     fixtures/       sample_3min.mp4  golden/   (annotated eval videos)
     unit/  integration/
-  runs/                      gitignored, one dir per pipeline run
+  configs/                   content profiles: podcast, comedy, family, gaming-news
+  runs/  media/              gitignored: one dir per pipeline run, downloaded sources
 ```
 
 Full stage-by-stage contract, data schemas, scoring formula, and phase boundaries are in [`clipper-spec.md`](./clipper-spec.md).
 
-## Getting started
+## Working with the pipeline
 
 ```bash
-uv sync
-cp .env.example .env   # FREELLM_BASE_URL + FREELLM_API_KEY: the openai-compatible proxy every LLM and transcription call goes through
-
 uv run clipper run tests/fixtures/sample_3min.mp4 --out runs/demo/   # prints selected.md
 uv run clipper inspect runs/demo/     # per-stage counts, every candidate and its fate, cost
 uv run clipper cost runs/demo/
@@ -146,7 +144,7 @@ uv run clipper eval tests/fixtures/golden/ --config configs/podcast.yaml
 
 `tests/fixtures/golden/sample_3min/` holds a synthetic annotation used only as an eval smoke test; real golden entries need a human annotator (spec section 11.1).
 
-Tests: `uv run pytest -m "not slow"` is the fast suite. The unmarked run adds real local whisper inference and a full pipeline run on the fixture (a few minutes on CPU).
+Tests: `uv run python -m pytest -m "not slow"` is the fast suite (351 tests); `uv run ruff check .` and `uv run ruff format .` for lint and format. The unmarked run adds real local whisper inference and a full pipeline run on the fixture (a few minutes on CPU).
 
 Known limits: the proxy sometimes returns segments without word timestamps, so clip edges can then only be as precise as segment edges (see `DECISIONS.md`); the proxy's free upstream models churn, and a stale alias shows up as `judge_fallback_used` events in `log.jsonl` and flat 38.0 scores.
 
@@ -188,7 +186,7 @@ What a render does (`clipper/render/`, ffmpeg + numpy only): frame-accurate cut;
 
 The ranking score is `0.60*judge + 0.15*standalone + 0.15*clean boundaries + 0.10*length fit`, weights in `ranking_weights` of the config. It only orders the list; `select` is unchanged.
 
-`publish` writes `metadata.json` per clip and calls `../my-youtube-content-automation/multi-platform-repurposer` (`repurpose.py --mode same-format`, or `CLIPPER_REPURPOSER_DIR`) as a subprocess. Nothing is uploaded unless you pass `--live --yes`, and the repurposer's YouTube consent (`task auth-youtube` there) has not been done yet.
+`publish` is optional and needs a separate publishing tool that is not part of this repo: it writes `metadata.json` per clip and runs `repurpose.py --mode same-format` as a subprocess from `../my-youtube-content-automation/multi-platform-repurposer`, or from `CLIPPER_REPURPOSER_DIR`. Nothing is uploaded unless you pass `--live --yes`; no real upload has been made yet.
 
 ## Configuration
 
@@ -205,11 +203,25 @@ Resolved per run from `config.yaml`, all keys optional:
 | `platform` | `shorts` | `shorts \| tiktok \| reels \| generic` |
 | `allow_multi_segment` | `false` | Enables cut-and-concat multi-segment clips (phase 3) |
 | `transcriber` | `groq` | `groq \| faster_whisper` |
-| `llm_generator` / `llm_judge` | `gemini-flash` | Model alias, resolved via `clipper/llm/registry.py` |
+| `llm_generator` / `llm_judge` | `gemini-flash` | Model alias, resolved via `clipper/llm/registry.py`; some aliases also send fallback models to the proxy (`X-Fallback-Models`) |
 | `embedder` | `local` | `local \| api` |
 | `render` / `captions` / `reframe` | `false` / `false` / `none` | Spec placeholders, not read; use `render_options` |
 | `render_options` | `{style: clean}` | Any `clipper render` setting (`style`, `reframe`, `captions`, `hook_card`, `sfx`, `zoom`, `transitions`, `profanity`, `music_path`, `target_lufs`, ...); cli flags win |
 | `ranking_weights` | `{judge: .60, standalone: .15, boundaries: .15, length_fit: .10}` | Composite ranking score weights, must sum to 1 |
+
+## Real-video runs (2026-11-15)
+
+Five public YouTube videos, downloaded to the gitignored `media/` for private evaluation. Judge and generator on `gemini-3-flash-preview` through the free proxy (the default `gemini-3.1-flash-lite` had run out of quota for the day), empty LLM cache per run. Cost uses the code's flat placeholder rate of $0.0005 per 1k tokens, not a real price; the token counts are real. Wall time is mostly waiting out proxy rate limits. Verdicts are an informal read of the transcripts and contact sheets, not a golden-set score.
+
+| Video | Length | Profile | Wall (transcribe) | LLM calls, tokens in/out | Est. cost | Candidates merged → judged → gated → deduped → selected | Verdict |
+|---|---|---|---|---|---|---|---|
+| SmartLess, Steve Martin & Martin Short | 60.0 min | `podcast` | 110 s + 493 s LLM stages | 41, 78k / 8k | $0.043 | 183 → 40 → 37 → 34 → 5 | 3 of 5 good (autograph-card story, USO photo, cold open); top pick is the episode intro; one starts mid-sentence |
+| My First Million, AI app ideas | 38.3 min | `podcast` | 939 s (68 s) | 41, 67k / 9k | $0.038 | 94 → 40 → 35 → 27 → 5 | top 3 usable; one leans on context ("this stuff") |
+| Impractical Jokers, Sal compilation | 36.5 min | `comedy` | 328 s (75 s) | 40, 79k / 8k | $0.044 | 132 → 40 → 37 → 21 → 5 | top 3 are complete bits with clean starts |
+| Dude Perfect, Overtime 52 | 27.4 min | `family` | 1429 s (53 s) | 40, 72k / 9k | $0.041 | 109 → 40 → 33 → 20 → 5 | top 3 good (magician, Long John Silver reveal, cannon); one starts a word early |
+| GTA VI O'Clock ep. 148 | 46.7 min | `gaming-news` | 8139 s (96 s) | 20, 36k / 5k | $0.020 | 96 → 40 → 18 → 17 → 5 | degraded: 21 of 40 judge calls hit the exhausted quota and fell back; top pick good, one starts mid-sentence |
+
+60-minute cost check: 86k tokens for the hour-long episode, $0.043 at the placeholder rate. The $0.50 target allows about $5.80 per million tokens, well above flash-tier list prices, plus about $0.04 per audio hour for transcription. Bugs found on these runs and fixed (429 handling, 3-word atoms, utf-8 transcript, doubled words at chunk boundaries) are in [`DECISIONS.md`](./DECISIONS.md).
 
 ## Roadmap
 
@@ -221,9 +233,11 @@ Resolved per run from `config.yaml`, all keys optional:
 | 🔲 | **Phase 4** — Next.js review UI (approve/reject/adjust by dragging on transcript), center/face reframing, optional diarization |
 | 🔲 | **Phase 5** — native-video (g7) generator, per-project knowledge injection, learned prefilter trained on review data, evaluated against the heuristic before it's allowed to replace it |
 
-Next steps, the prank/stranger-comedy focus (podcasts deprioritized) and the live Twitch clipper design are in [`docs/NEXT.md`](./docs/NEXT.md).
-
 Each phase ends with a git tag and does not start the next until its "done when" criteria hold ([`clipper-spec.md`](./clipper-spec.md) section 12).
+
+## Status and open work
+
+Open items, the current content focus and good places to start are in [`docs/NEXT.md`](./docs/NEXT.md). The live Twitch companion project (`my-live-stream-auto-clipper`) imports this package, including `clipper/window.py`, so changes to the judge, refine, ranking or render code affect it: run its tests too.
 
 ## License
 

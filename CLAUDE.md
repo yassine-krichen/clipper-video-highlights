@@ -9,12 +9,12 @@ before writing any code. this file is a short pointer, kept in sync with spec se
 clipper/
   pyproject.toml
   clipper/
-    cli.py config.py types.py
+    cli.py config.py types.py pipeline.py report.py window.py
     llm/            client.py cache.py registry.py
     prompts/        generator_v1.md judge_v1.md
     stages/         probe.py transcribe.py atomize.py generate.py
                     prefilter.py judge.py refine.py gate.py dedupe.py select.py
-    generators/     base.py llm_pass.py discourse.py lexical.py coverage.py query.py
+    generators/     base.py llm_pass.py discourse.py lexical.py coverage.py   (query.py: specified, not built)
     transcribers/   base.py groq.py faster_whisper.py
     embed/          base.py local.py api.py
     media/          ffmpeg.py probe.py
@@ -36,7 +36,7 @@ clipper/
 ```
 uv sync
 uv run clipper --help
-uv run pytest
+uv run python -m pytest -m "not slow"
 uv run ruff check .
 ```
 

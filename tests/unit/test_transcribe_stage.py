@@ -58,9 +58,7 @@ class TestRunTranscribeSelectsByConfig:
     ) -> None:
         run_dir = tmp_path / "run"
         _touch_audio_wav(run_dir)
-        monkeypatch.setattr(
-            transcribe_stage, "GroqTranscriber", lambda: _StubGroqTranscriber()
-        )
+        monkeypatch.setattr(transcribe_stage, "GroqTranscriber", lambda: _StubGroqTranscriber())
 
         transcribe_stage.run_transcribe(run_dir, Config(transcriber="groq"))
 
@@ -81,14 +79,10 @@ class TestRunTranscribeSelectsByConfig:
         transcript = Transcript.model_validate_json((run_dir / "transcript.json").read_text())
         assert transcript.provider == "faster-whisper"
 
-    def test_writes_events_and_stats(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_writes_events_and_stats(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         run_dir = tmp_path / "run"
         _touch_audio_wav(run_dir)
-        monkeypatch.setattr(
-            transcribe_stage, "GroqTranscriber", lambda: _StubGroqTranscriber()
-        )
+        monkeypatch.setattr(transcribe_stage, "GroqTranscriber", lambda: _StubGroqTranscriber())
 
         transcribe_stage.run_transcribe(run_dir, Config(transcriber="groq"))
 

@@ -242,7 +242,9 @@ class TestCompleteStructuredRetryExhausted:
             calls.append(kwargs)
             attempt_tokens = [(10, 5), (20, 8), (30, 12)]
             tokens_in, tokens_out = attempt_tokens[len(calls) - 1]
-            return _fake_completion("still not valid json", tokens_in=tokens_in, tokens_out=tokens_out)
+            return _fake_completion(
+                "still not valid json", tokens_in=tokens_in, tokens_out=tokens_out
+            )
 
         monkeypatch.setattr(
             client,

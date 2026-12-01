@@ -76,7 +76,9 @@ def mask_word(token: str) -> str:
     return "".join(chars)
 
 
-def apply_profanity(words: list[CaptionWord], mode: str) -> tuple[list[CaptionWord], list[CaptionWord]]:
+def apply_profanity(
+    words: list[CaptionWord], mode: str
+) -> tuple[list[CaptionWord], list[CaptionWord]]:
     """returns (caption words, profane words). `off` changes nothing and
     reports nothing; `mask` and `bleep` both mask the text, the caller bleeps."""
     if mode == "off":
@@ -89,7 +91,9 @@ def apply_profanity(words: list[CaptionWord], mode: str) -> tuple[list[CaptionWo
     return masked, flagged
 
 
-def group_words(words: list[CaptionWord], max_words: int, max_chars: int) -> list[list[CaptionWord]]:
+def group_words(
+    words: list[CaptionWord], max_words: int, max_chars: int
+) -> list[list[CaptionWord]]:
     """phrase-aware lines of at most `max_words` words / `max_chars` chars.
     a line ends at punctuation or at a pause, so a line rarely spans two thoughts."""
     lines: list[list[CaptionWord]] = []
@@ -155,7 +159,9 @@ def _line_windows(lines: list[list[CaptionWord]]) -> list[tuple[int, int]]:
         end = line[-1].end_ms + _TAIL_MS
         if i + 1 < len(lines):
             next_start = lines[i + 1][0].start_ms
-            end = next_start if next_start - line[-1].end_ms < _HOLD_GAP_MS else min(end, next_start)
+            end = (
+                next_start if next_start - line[-1].end_ms < _HOLD_GAP_MS else min(end, next_start)
+            )
         windows.append((start, max(end, start + 1)))
     return windows
 
@@ -240,16 +246,22 @@ def build_ass(
         "YCbCr Matrix: TV.709",
         "",
         "[V4+ Styles]",
-        ("Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
-        "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
-        "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding"),
-        (f"Style: Caption,{opts.caption_font},{opts.caption_size},{_WHITE},{_WHITE},{_OUTLINE},"
-        f"{_SHADOW},-1,0,0,0,100,100,0,0,1,5,3,2,{SIDE_MARGIN},{SIDE_MARGIN},"
-        f"{layout.caption_margin_v},1"),
+        (
+            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
+            "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
+            "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding"
+        ),
+        (
+            f"Style: Caption,{opts.caption_font},{opts.caption_size},{_WHITE},{_WHITE},{_OUTLINE},"
+            f"{_SHADOW},-1,0,0,0,100,100,0,0,1,5,3,2,{SIDE_MARGIN},{SIDE_MARGIN},"
+            f"{layout.caption_margin_v},1"
+        ),
         # hook: same treatment as captions (white, dark outline, soft
         # shadow). per-line opaque boxes overlapped unevenly and looked cheap.
-        (f"Style: Hook,{opts.caption_font},{hook_size},{_WHITE},{_WHITE},{_OUTLINE},"
-        f"{_SHADOW},-1,0,0,0,100,100,0,0,1,5,3,5,{SIDE_MARGIN},{SIDE_MARGIN},0,1"),
+        (
+            f"Style: Hook,{opts.caption_font},{hook_size},{_WHITE},{_WHITE},{_OUTLINE},"
+            f"{_SHADOW},-1,0,0,0,100,100,0,0,1,5,3,5,{SIDE_MARGIN},{SIDE_MARGIN},0,1"
+        ),
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",

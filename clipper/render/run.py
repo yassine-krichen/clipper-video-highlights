@@ -63,7 +63,9 @@ def render_run(
         if callable(progress):
             progress(f"rendering {ranked.id} ({i}/{len(chosen)}, {ranked.duration_ms / 1000:.0f}s)")
         clip = ClipToRender(
-            id=ranked.id, segments=ranked.segments, title=ranked.title,
+            id=ranked.id,
+            segments=ranked.segments,
+            title=ranked.title,
             words=clip_words(ranked, atoms),
         )
         sidecars.append(render_clip(source, clip, resolved, out_dir, riser=riser))

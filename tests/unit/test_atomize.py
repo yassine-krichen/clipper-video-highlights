@@ -61,7 +61,9 @@ def _assert_no_short_atom_unless_pause_protected(atoms: list[Atom]) -> None:
             continue
         if len(atoms) == 1:
             continue
-        is_protected = atom.pause_before_ms >= pause_threshold or atom.pause_after_ms >= pause_threshold
+        is_protected = (
+            atom.pause_before_ms >= pause_threshold or atom.pause_after_ms >= pause_threshold
+        )
         assert is_protected, (
             f"atom {atom.id!r} has only {len(atom.words)} words and is not "
             f"protected by a >={pause_threshold}ms pause on either side "
@@ -468,7 +470,6 @@ class TestSplitLongAtoms:
         assert split[0].start_ms == atom.start_ms
         assert split[-1].end_ms == atom.end_ms
 
-
     def test_back_to_back_words_split_near_the_middle_not_into_3_word_fragments(self) -> None:
         # word times interpolated from segments have no gaps at all; a 60s
         # unpunctuated run (120 words, 500ms each) must split into a few
@@ -706,9 +707,7 @@ class TestSplitLongAtomsDoesNotAbsorbUnrelatedContent:
         # sanity: this reproduces the pre-fix trigger condition -- the whole
         # thing is one atom (every internal gap is under 700ms) whose total
         # span is over 25s.
-        assert all(
-            words[i + 1].start_ms - words[i].end_ms < 700 for i in range(len(words) - 1)
-        )
+        assert all(words[i + 1].start_ms - words[i].end_ms < 700 for i in range(len(words) - 1))
         total_span_ms = words[-1].end_ms - words[0].start_ms
         assert total_span_ms > 25_000
 

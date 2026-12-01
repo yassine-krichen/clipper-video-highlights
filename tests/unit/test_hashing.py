@@ -21,7 +21,9 @@ class TestSha256File:
         path = tmp_path / "empty.txt"
         path.write_bytes(b"")
         # sha256 of the empty string, per any standard implementation.
-        assert sha256_file(path) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        assert (
+            sha256_file(path) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        )
 
 
 class TestSha256LlmCacheKey:

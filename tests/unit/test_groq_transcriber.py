@@ -136,9 +136,7 @@ class TestGroqTranscriberTranscribe:
             captured_kwargs.update(kwargs)
             return _recorded_response
 
-        monkeypatch.setattr(
-            transcriber._client.audio.transcriptions, "create", _fake_create
-        )
+        monkeypatch.setattr(transcriber._client.audio.transcriptions, "create", _fake_create)
 
         transcriber.transcribe(wav_path, language="en")
 

@@ -39,7 +39,9 @@ def source_video_from_probe(probe: dict) -> SourceVideo:
             rotation = int(side["rotation"])
     if abs(rotation) % 180 == 90:
         width, height = height, width
-    num, _, den = str(stream.get("avg_frame_rate") or stream.get("r_frame_rate", "30/1")).partition("/")
+    num, _, den = str(stream.get("avg_frame_rate") or stream.get("r_frame_rate", "30/1")).partition(
+        "/"
+    )
     try:
         fps = float(num) / float(den or 1)
     except (ValueError, ZeroDivisionError):
@@ -89,7 +91,9 @@ def _reframe_chain(source: SourceVideo, reframe: str, label_in: str, label_out: 
     )
 
 
-def zoom_expression(push_times_ms: list[int], strength: float, slow_push: float, total_ms: int) -> str:
+def zoom_expression(
+    push_times_ms: list[int], strength: float, slow_push: float, total_ms: int
+) -> str:
     """scale factor as an ffmpeg expression of t (seconds): a slow drift
     across the clip plus a quick ease-in push and a slow cosine release at
     each emphasis time."""
@@ -160,5 +164,7 @@ def segment_output_starts_ms(segment_durations_ms: list[int], transitions: bool)
     starts, cursor = [], 0
     for i, duration in enumerate(segment_durations_ms):
         starts.append(cursor)
-        cursor += duration - (TRANSITION_MS if transitions and i + 1 < len(segment_durations_ms) else 0)
+        cursor += duration - (
+            TRANSITION_MS if transitions and i + 1 < len(segment_durations_ms) else 0
+        )
     return starts

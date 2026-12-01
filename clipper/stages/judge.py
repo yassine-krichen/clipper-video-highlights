@@ -61,9 +61,15 @@ _KEYWORD_BONUS_MAX = 5.0  # spec section 8: "keyword_bonus max 5"
 _PENALTY_NAMES = ("boundary", "silence", "redundancy")
 _FALLBACK_REASON = "judge failed"  # spec section 7, verbatim
 
-_STANDALONE_ADJUSTMENT: dict[int, float] = {0: 0.0, 1: -4.0, 2: -12.0}  # 3 is short-circuited, see compute_score
+_STANDALONE_ADJUSTMENT: dict[int, float] = {
+    0: 0.0,
+    1: -4.0,
+    2: -12.0,
+}  # 3 is short-circuited, see compute_score
 
-_SYSTEM_PROMPT = (Path(__file__).parent.parent / "prompts" / "judge_v1.md").read_text(encoding="utf-8")
+_SYSTEM_PROMPT = (Path(__file__).parent.parent / "prompts" / "judge_v1.md").read_text(
+    encoding="utf-8"
+)
 
 
 class JudgeDimensions(BaseModel):
@@ -150,7 +156,9 @@ def compute_score(
     if judge.standalone_level == 3:
         return 0.0
 
-    base = sum(getattr(weights, dimension) * judge.dimensions[dimension] for dimension in JUDGE_DIMENSIONS)
+    base = sum(
+        getattr(weights, dimension) * judge.dimensions[dimension] for dimension in JUDGE_DIMENSIONS
+    )
     standalone_adj = _STANDALONE_ADJUSTMENT[judge.standalone_level]
     penalty_total = sum((penalties or {}).get(name, 0.0) for name in _PENALTY_NAMES)
     raw_score = base * 10 + standalone_adj - penalty_total + keyword_bonus
@@ -184,7 +192,9 @@ def _render_atoms(atoms: list[Atom]) -> str:
     return "\n".join(_format_atom_line(atom) for atom in atoms)
 
 
-def collect_previous_context(atoms_by_id: dict[int, Atom], atom_start: int, window_ms: int) -> list[Atom]:
+def collect_previous_context(
+    atoms_by_id: dict[int, Atom], atom_start: int, window_ms: int
+) -> list[Atom]:
     """atoms up to `window_ms` before the candidate's start (spec section
     4.7), walking backward from `atom_start - 1`. atom ids are contiguous
     0..n-1 (spec section 4.3), so this stops at the first missing id.
@@ -241,7 +251,9 @@ def collect_following_context(
     return context
 
 
-def _build_user_prompt(previous: list[Atom], candidate_atoms: list[Atom], following: list[Atom], cfg: Config) -> str:
+def _build_user_prompt(
+    previous: list[Atom], candidate_atoms: list[Atom], following: list[Atom], cfg: Config
+) -> str:
     return (
         f"content_type: {cfg.content_type}\n"
         f"platform: {cfg.platform}\n"
@@ -299,8 +311,12 @@ async def _judge_one(
     async with semaphore:
         append_event(run_dir, _STAGE, "candidate_judge_started", {"candidate_id": candidate.id})
 
-        previous_context = collect_previous_context(atoms_by_id, candidate.atom_start, _PREVIOUS_CONTEXT_WINDOW_MS)
-        candidate_atoms = [atoms_by_id[i] for i in range(candidate.atom_start, candidate.atom_end + 1)]
+        previous_context = collect_previous_context(
+            atoms_by_id, candidate.atom_start, _PREVIOUS_CONTEXT_WINDOW_MS
+        )
+        candidate_atoms = [
+            atoms_by_id[i] for i in range(candidate.atom_start, candidate.atom_end + 1)
+        ]
         following_context = collect_following_context(
             atoms_by_id, candidate.atom_end, _FOLLOWING_CONTEXT_WINDOW_MS, max_atom_id
         )
@@ -312,7 +328,9 @@ async def _judge_one(
                 model_alias=cfg.llm_judge,
                 prompt_version=_PROMPT_VERSION,
                 system_prompt=_SYSTEM_PROMPT,
-                user_prompt=_build_user_prompt(previous_context, candidate_atoms, following_context, cfg),
+                user_prompt=_build_user_prompt(
+                    previous_context, candidate_atoms, following_context, cfg
+                ),
                 response_model=JudgeLLMResponse,
                 temperature=_TEMPERATURE,
             )
@@ -340,7 +358,9 @@ async def _judge_one(
         keyword_bonus = compute_keyword_bonus(transcript_text, cfg.keywords)
         score = compute_score(judge_result, weights, keyword_bonus)
 
-        judged_candidate = JudgedCandidate(**candidate.model_dump(), judge=judge_result, score=score)
+        judged_candidate = JudgedCandidate(
+            **candidate.model_dump(), judge=judge_result, score=score
+        )
 
         append_event(
             run_dir,
@@ -392,7 +412,9 @@ def run_judge(run_dir: Path, cfg: Config) -> None:
     weights = cfg.resolved_scoring_weights()
 
     wall_start = time.monotonic()
-    judged, fallback_count = asyncio.run(_judge_all(candidates, atoms_by_id, max_atom_id, cfg, run_dir, weights))
+    judged, fallback_count = asyncio.run(
+        _judge_all(candidates, atoms_by_id, max_atom_id, cfg, run_dir, weights)
+    )
     wall_ms = round((time.monotonic() - wall_start) * 1000)
 
     (run_dir / _JUDGED_JSON_FILENAME).write_text(

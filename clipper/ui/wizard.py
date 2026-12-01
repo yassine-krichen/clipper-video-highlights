@@ -70,10 +70,25 @@ def download(url: str, media_dir: Path = Path("media")) -> Path:
         raise RuntimeError("yt-dlp is not on PATH; download the video yourself and pass the file")
     media_dir.mkdir(parents=True, exist_ok=True)
     result = subprocess.run(
-        ["yt-dlp", "-f", "bv*[height<=1080]+ba/b[height<=1080]/b", "--merge-output-format", "mp4",
-         "-o", str(media_dir / "%(id)s.%(ext)s"), "--no-playlist", "--print", "after_move:filepath",
-         "--", url],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+        [
+            "yt-dlp",
+            "-f",
+            "bv*[height<=1080]+ba/b[height<=1080]/b",
+            "--merge-output-format",
+            "mp4",
+            "-o",
+            str(media_dir / "%(id)s.%(ext)s"),
+            "--no-playlist",
+            "--print",
+            "after_move:filepath",
+            "--",
+            url,
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
     )
     if result.returncode != 0:
         raise RuntimeError(f"yt-dlp failed: {result.stderr.strip().splitlines()[-1:]}")
@@ -130,8 +145,10 @@ def go(source_arg: str, choices: GoChoices, interactive: bool) -> int:
     strong = None
     if existing_run:
         strong = sum(1 for c in rank_run(existing_run).clips if c.composite >= _STRONG_COMPOSITE)
-    console.print(f"\n[bold]{video.name}[/]  {duration / 60000:.1f} min"
-                  + (f"  (reusing run {existing_run})" if existing_run else ""))
+    console.print(
+        f"\n[bold]{video.name}[/]  {duration / 60000:.1f} min"
+        + (f"  (reusing run {existing_run})" if existing_run else "")
+    )
     rows = option_rows(duration, profiles, strong)
     table = Table(title="options (enter keeps the recommended value)", title_justify="left")
     for col in ("option", "flag", "default", "recommended", "why"):
@@ -141,13 +158,19 @@ def go(source_arg: str, choices: GoChoices, interactive: bool) -> int:
     console.print(table)
 
     rec = {r.name: r.recommended for r in rows}
-    until = _ask(interactive, choices.until, "run until (discover = find clips, pick = ranked list "
-                 "+ report, render = make the videos, publish = prepare upload)", rec["run until"],
-                 choices=list(STAGES))
+    until = _ask(
+        interactive,
+        choices.until,
+        "run until (discover = find clips, pick = ranked list "
+        "+ report, render = make the videos, publish = prepare upload)",
+        rec["run until"],
+        choices=list(STAGES),
+    )
     profile = rec["content profile"]
     if not existing_run:
-        profile = _ask(interactive, choices.profile, "content profile", profile,
-                       choices=profiles or None)
+        profile = _ask(
+            interactive, choices.profile, "content profile", profile, choices=profiles or None
+        )
     clips = _ask(interactive, choices.clips, "number of clips", int(rec["number of clips"]), "int")
     low, high = recommended_length_ms("shorts")
     min_len = max_len = None
@@ -166,29 +189,56 @@ def go(source_arg: str, choices: GoChoices, interactive: bool) -> int:
     language = choices.language or "auto"
     platforms = privacy = None
     if until == "publish":
-        platforms = choices.platforms or [_ask(interactive, None, "platform", PLATFORMS[0],
-                                               choices=list(PLATFORMS))]
+        platforms = choices.platforms or [
+            _ask(interactive, None, "platform", PLATFORMS[0], choices=list(PLATFORMS))
+        ]
         privacy = _ask(interactive, choices.privacy, "privacy", "private", choices=list(PRIVACIES))
 
     est = estimate(duration, Config().judge_cap, clips, (max_len or 60) * 1000, until)
     plan = [
         ("source", str(video)),
-        ("discovery", f"reuse {existing_run}" if existing_run else
-         f"profile {profile}, {clips} clips of {min_len}-{max_len}s, language {language}"),
+        (
+            "discovery",
+            f"reuse {existing_run}"
+            if existing_run
+            else f"profile {profile}, {clips} clips of {min_len}-{max_len}s, language {language}",
+        ),
         ("stops after", until),
     ]
     if style:
-        plan.append(("render", f"top {clips} clips, style {style}"
-                     + ("" if style == "none" else f", captions {'on' if captions else 'off'}, "
-                        f"sfx {'on' if sfx else 'off'}")))
+        plan.append(
+            (
+                "render",
+                f"top {clips} clips, style {style}"
+                + (
+                    ""
+                    if style == "none"
+                    else f", captions {'on' if captions else 'off'}, sfx {'on' if sfx else 'off'}"
+                ),
+            )
+        )
     if until == "publish":
-        mode = "LIVE upload" if choices.live and choices.yes else (
-            "live preview (nothing sent without --yes)" if choices.live else "dry run, nothing sent")
+        mode = (
+            "LIVE upload"
+            if choices.live and choices.yes
+            else (
+                "live preview (nothing sent without --yes)"
+                if choices.live
+                else "dry run, nothing sent"
+            )
+        )
         plan.append(("publish", f"{', '.join(platforms)} {privacy}, {mode}"))
     if not existing_run:
         plan.append(("llm cost", est["llm_cost"]))
-    plan.append(("time", (f"discovery {est['discover_time'] if not existing_run else '0s'}, "
-                         f"render {est['render_time']}")))
+    plan.append(
+        (
+            "time",
+            (
+                f"discovery {est['discover_time'] if not existing_run else '0s'}, "
+                f"render {est['render_time']}"
+            ),
+        )
+    )
     console.print("\n[bold]what will run[/]")
     console.print(_summary_table(plan))
     if interactive and not Confirm.ask("start?", default=True):
@@ -196,9 +246,13 @@ def go(source_arg: str, choices: GoChoices, interactive: bool) -> int:
 
     run_dir = existing_run
     if run_dir is None:
-        overrides = {**_profile_config(profile), "clip_count": clips,
-                     "min_duration_ms": min_len * 1000, "max_duration_ms": max_len * 1000,
-                     "language": language}
+        overrides = {
+            **_profile_config(profile),
+            "clip_count": clips,
+            "min_duration_ms": min_len * 1000,
+            "max_duration_ms": max_len * 1000,
+            "language": language,
+        }
         cfg = Config(**overrides)
         run_dir = choices.out or Path("runs") / new_run_id(video.name)
         console.print(f"\ndiscovering clips into {run_dir} ...")
@@ -221,13 +275,28 @@ def go(source_arg: str, choices: GoChoices, interactive: bool) -> int:
     sidecars = render_run(run_dir, options, count=clips, progress=lambda m: console.print(m))
     report = write_report(rank_run(run_dir), run_dir, video)
     for s in sidecars:
-        outputs.append((s.clip_id, (f"{run_dir / 'clips' / s.video}  {s.duration_ms / 1000:.0f}s  "
-                        f"{s.loudness.integrated_lufs} LUFS")))
+        outputs.append(
+            (
+                s.clip_id,
+                (
+                    f"{run_dir / 'clips' / s.video}  {s.duration_ms / 1000:.0f}s  "
+                    f"{s.loudness.integrated_lufs} LUFS"
+                ),
+            )
+        )
     if until == "render":
         return _finish(outputs)
 
-    plans = plan_publish(sidecars, run_dir / "clips", run_dir / "publish", platforms, privacy,
-                         tags=[profile], live=choices.live, confirmed=choices.live and choices.yes)
+    plans = plan_publish(
+        sidecars,
+        run_dir / "clips",
+        run_dir / "publish",
+        platforms,
+        privacy,
+        tags=[profile],
+        live=choices.live,
+        confirmed=choices.live and choices.yes,
+    )
     worst = 0
     for p in plans:
         console.print(f"\n[bold]{p.clip_id}[/] repurposer command:\n  {format_command(p)}")
@@ -255,9 +324,11 @@ def recommend_text(video: Path) -> str:
         "",
         render_option_table(option_rows(duration, list_profiles())),
         "",
-        (f"estimate for discovery + rendering {count} clips: {est['llm_cost']}, "
-        f"{est['judge_calls']} judge calls, time {est['total_time']} "
-        f"(discovery {est['discover_time']}, render {est['render_time']})"),
+        (
+            f"estimate for discovery + rendering {count} clips: {est['llm_cost']}, "
+            f"{est['judge_calls']} judge calls, time {est['total_time']} "
+            f"(discovery {est['discover_time']}, render {est['render_time']})"
+        ),
         "",
         f"run it: clipper go {video} --no-input",
     ]
@@ -266,4 +337,3 @@ def recommend_text(video: Path) -> str:
 
 def is_interactive(no_input: bool) -> bool:
     return not no_input and sys.stdin.isatty()
-

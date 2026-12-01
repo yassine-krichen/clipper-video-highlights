@@ -18,7 +18,9 @@ def _word(text: str, start_ms: int, end_ms: int) -> Word:
     return Word(text=text, start_ms=start_ms, end_ms=end_ms)
 
 
-def _transcript(words: list[Word], duration_ms: int, segments: list[dict] | None = None) -> Transcript:
+def _transcript(
+    words: list[Word], duration_ms: int, segments: list[dict] | None = None
+) -> Transcript:
     return Transcript(
         language="en",
         duration_ms=duration_ms,
@@ -85,7 +87,6 @@ class TestStitchChunksDropsOverlapDuplicates:
         assert len(result.words) == 1
         assert result.words[0].text == "their"  # first chunk's version wins
 
-
     def test_drops_overlap_words_whose_interpolated_timings_drift_past_the_tolerance(
         self,
     ) -> None:
@@ -139,8 +140,12 @@ class TestStitchChunksThreeChunks:
                 _word("world", 100, 500),  # absolute 598_100-598_500: dup of chunk 0
                 _word("again", 1_000, 1_400),  # absolute 599_000-599_400: dup of chunk 0
                 _word("middle", 5_000, 5_400),  # absolute 603_000-603_400: new
-                _word("brand", 598_100, 598_500),  # absolute 1_196_100-1_196_500: in overlap zone w/ chunk 2
-                _word("new", 599_000, 599_400),  # absolute 1_197_000-1_197_400: in overlap zone w/ chunk 2
+                _word(
+                    "brand", 598_100, 598_500
+                ),  # absolute 1_196_100-1_196_500: in overlap zone w/ chunk 2
+                _word(
+                    "new", 599_000, 599_400
+                ),  # absolute 1_197_000-1_197_400: in overlap zone w/ chunk 2
             ],
             duration_ms=600_000,
         )

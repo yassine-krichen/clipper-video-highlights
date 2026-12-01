@@ -80,7 +80,9 @@ def build_candidate(
     )
 
 
-def min_duration_window_end(atoms: list[Atom], start_index: int, min_duration_ms: int) -> Atom | None:
+def min_duration_window_end(
+    atoms: list[Atom], start_index: int, min_duration_ms: int
+) -> Atom | None:
     """first atom (searching forward from `atoms[start_index]`) whose
     `end_ms` makes the window `[atoms[start_index].start_ms,
     that atom's end_ms]` reach at least `min_duration_ms`. returns `None` if
@@ -93,7 +95,9 @@ def min_duration_window_end(atoms: list[Atom], start_index: int, min_duration_ms
     return None
 
 
-def max_duration_window_end(atoms: list[Atom], start_index: int, max_duration_ms: int) -> Atom | None:
+def max_duration_window_end(
+    atoms: list[Atom], start_index: int, max_duration_ms: int
+) -> Atom | None:
     """last atom (searching forward from `atoms[start_index]`) that can
     still be included in a window starting at `atoms[start_index]` without
     exceeding `max_duration_ms` -- i.e. greedily extend the window as far as

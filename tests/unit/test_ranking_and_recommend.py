@@ -21,7 +21,9 @@ def test_composite_is_the_documented_weighted_sum():
 
 def test_ranking_weights_must_sum_to_one():
     with pytest.raises(ValidationError):
-        Config(ranking_weights={"judge": 0.9, "standalone": 0.2, "boundaries": 0.0, "length_fit": 0.0})
+        Config(
+            ranking_weights={"judge": 0.9, "standalone": 0.2, "boundaries": 0.0, "length_fit": 0.0}
+        )
 
 
 def test_length_fit_is_full_inside_range_and_falls_off_outside():
@@ -73,9 +75,7 @@ def test_recommended_length_is_shorts_friendly():
     assert recommended_length_ms("generic") == (25_000, 90_000)
 
 
-@pytest.mark.parametrize(
-    ("minutes", "expected"), [(2.4, 1), (8, 3), (30, 5), (60, 8), (180, 8)]
-)
+@pytest.mark.parametrize(("minutes", "expected"), [(2.4, 1), (8, 3), (30, 5), (60, 8), (180, 8)])
 def test_recommended_clip_count_scales_with_length(minutes, expected):
     count, reason = recommended_clip_count(int(minutes * 60_000))
     assert count == expected
@@ -91,9 +91,19 @@ def test_recommended_clip_count_never_exceeds_strong_clips_in_pool():
 def test_option_rows_show_default_and_recommended_for_every_option():
     rows = option_rows(30 * 60_000, ["comedy", "podcast"])
     names = {r.name for r in rows}
-    for needed in ("content profile", "run until", "number of clips", "min clip length (s)",
-                   "max clip length (s)", "style", "captions", "sound effects", "platforms",
-                   "privacy", "publish mode"):
+    for needed in (
+        "content profile",
+        "run until",
+        "number of clips",
+        "min clip length (s)",
+        "max clip length (s)",
+        "style",
+        "captions",
+        "sound effects",
+        "platforms",
+        "privacy",
+        "publish mode",
+    ):
         assert needed in names
     assert all(r.default and r.recommended and r.reason for r in rows)
 

@@ -60,7 +60,7 @@ def test_bleep_spans_mute_speech():
     mixed = sfx.mix(speech, None, mute_spans_ms=[(200, 400)])
     lo, hi = int(0.25 * sfx.SAMPLE_RATE), int(0.35 * sfx.SAMPLE_RATE)
     assert np.all(mixed[lo:hi] == 0)
-    assert np.all(mixed[:lo // 2] > 0)
+    assert np.all(mixed[: lo // 2] > 0)
 
 
 def test_wav_roundtrip(tmp_path):

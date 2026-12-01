@@ -29,7 +29,17 @@ def _words(text: str, start: int = 0, step: int = 300, gap_after: dict[int, int]
 def test_lines_never_exceed_max_words():
     lines = group_words(_words("one two three four five six seven eight nine"), 3, 40)
     assert all(len(line) <= 3 for line in lines)
-    assert [w.text for line in lines for w in line] == ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+    assert [w.text for line in lines for w in line] == [
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+    ]
 
 
 def test_line_breaks_after_sentence_punctuation():
@@ -44,7 +54,9 @@ def test_line_breaks_at_a_long_pause():
 
 def test_long_words_split_by_character_budget():
     lines = group_words(_words("extraordinarily unbelievable circumstances"), 4, 18)
-    assert all(sum(len(w.text) for w in line) + len(line) - 1 <= 18 for line in lines if len(line) > 1)
+    assert all(
+        sum(len(w.text) for w in line) + len(line) - 1 <= 18 for line in lines if len(line) > 1
+    )
 
 
 def test_ass_time_formats_centiseconds():
@@ -92,7 +104,11 @@ def test_braces_in_transcript_cannot_inject_ass_overrides():
 
 def test_profanity_mask_keeps_first_letter_and_punctuation():
     assert mask_word("bullshit!") == "b*******!"
-    words = [CaptionWord("what", 0, 100), CaptionWord("the", 100, 200), CaptionWord("fuck", 200, 300)]
+    words = [
+        CaptionWord("what", 0, 100),
+        CaptionWord("the", 100, 200),
+        CaptionWord("fuck", 200, 300),
+    ]
     masked, flagged = apply_profanity(words, "mask")
     assert [w.text for w in masked] == ["what", "the", "f***"]
     assert [w.text for w in flagged] == ["fuck"]

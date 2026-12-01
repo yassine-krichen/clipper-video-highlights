@@ -80,13 +80,20 @@ def plan_publish(
         meta_path = job / "metadata.json"
         meta_path.write_text(json.dumps(clip_metadata(sidecar, tags), indent=2), encoding="utf-8")
         cmd = [
-            str(python), "repurpose.py",
-            "--input", str((clips_dir / sidecar.video).resolve()),
-            "--metadata", str(meta_path.resolve()),
-            "--platforms", ",".join(platforms),
-            "--mode", "same-format",
-            "--out-dir", str((job / "repurposer").resolve()),
-            "--privacy", privacy,
+            str(python),
+            "repurpose.py",
+            "--input",
+            str((clips_dir / sidecar.video).resolve()),
+            "--metadata",
+            str(meta_path.resolve()),
+            "--platforms",
+            ",".join(platforms),
+            "--mode",
+            "same-format",
+            "--out-dir",
+            str((job / "repurposer").resolve()),
+            "--privacy",
+            privacy,
         ]
         if live:
             cmd += ["--upload", "--once"]
@@ -110,8 +117,14 @@ def execute(plan: PublishPlan) -> tuple[int, str]:
         return 1, f"repurposer venv missing: run `task install` in {plan.cwd}"
     env = {**os.environ, "PYTHONUTF8": "1"}
     result = subprocess.run(
-        plan.command, cwd=plan.cwd, capture_output=True, text=True, encoding="utf-8",
-        errors="replace", check=False, env=env,
+        plan.command,
+        cwd=plan.cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+        env=env,
     )
     output = (result.stdout + result.stderr).strip()
     (plan.out_dir / "repurposer.log").write_text(output, encoding="utf-8")

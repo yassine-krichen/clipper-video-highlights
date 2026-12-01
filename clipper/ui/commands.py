@@ -30,7 +30,9 @@ def _check_choice(value: str | None, allowed: tuple[str, ...], name: str) -> Non
 
 
 def go_cmd(
-    source: Annotated[str, typer.Argument(help="video file, http(s) url (yt-dlp), or an existing run dir")],
+    source: Annotated[
+        str, typer.Argument(help="video file, http(s) url (yt-dlp), or an existing run dir")
+    ],
     until: Annotated[str | None, typer.Option(help="discover | pick | render | publish")] = None,
     profile: Annotated[str | None, typer.Option(help="configs/<profile>.yaml")] = None,
     clips: Annotated[int | None, typer.Option(min=1, max=20, help="number of clips")] = None,
@@ -40,12 +42,16 @@ def go_cmd(
     captions: Annotated[bool | None, typer.Option("--captions/--no-captions")] = None,
     language: Annotated[str | None, typer.Option(help="iso 639-1 or auto")] = None,
     sfx: Annotated[bool | None, typer.Option("--sfx/--no-sfx")] = None,
-    platforms: Annotated[str | None, typer.Option(help="comma list: youtube-shorts,tiktok,instagram")] = None,
+    platforms: Annotated[
+        str | None, typer.Option(help="comma list: youtube-shorts,tiktok,instagram")
+    ] = None,
     privacy: Annotated[str | None, typer.Option(help="private | unlisted | public")] = None,
     live: Annotated[bool, typer.Option(help="prepare a real upload (still needs --yes)")] = False,
     yes: Annotated[bool, typer.Option(help="with --live: really upload")] = False,
     out: Annotated[Path | None, typer.Option(help="run directory for a new run")] = None,
-    no_input: Annotated[bool, typer.Option(help="ask nothing; unset options take the recommended value")] = False,
+    no_input: Annotated[
+        bool, typer.Option(help="ask nothing; unset options take the recommended value")
+    ] = False,
 ) -> None:
     """guided run: pick options (recommended values shown), then discover, rank,
     render and/or prepare publishing."""
@@ -55,9 +61,20 @@ def go_cmd(
     for p in _csv(platforms) or []:
         _check_choice(p, PLATFORMS, "--platforms")
     choices = GoChoices(
-        until=until, profile=profile, clips=clips, min_len_s=min_len, max_len_s=max_len,
-        style=style, captions=captions, language=language, sfx=sfx,
-        platforms=_csv(platforms), privacy=privacy, live=live, yes=yes, out=out,
+        until=until,
+        profile=profile,
+        clips=clips,
+        min_len_s=min_len,
+        max_len_s=max_len,
+        style=style,
+        captions=captions,
+        language=language,
+        sfx=sfx,
+        platforms=_csv(platforms),
+        privacy=privacy,
+        live=live,
+        yes=yes,
+        out=out,
     )
     raise typer.Exit(go(source, choices, is_interactive(no_input)))
 
@@ -91,8 +108,12 @@ def _render_options(run_dir: Path, **flags: object) -> RenderOptions:
 
 def render_cmd(
     run_dir: RunDir,
-    clip: Annotated[str | None, typer.Option(help="comma list of ids from `clipper rank` (clip_01,alt_02)")] = None,
-    clips: Annotated[int | None, typer.Option(min=1, help="render the top n (selected first, then best of pool)")] = None,
+    clip: Annotated[
+        str | None, typer.Option(help="comma list of ids from `clipper rank` (clip_01,alt_02)")
+    ] = None,
+    clips: Annotated[
+        int | None, typer.Option(min=1, help="render the top n (selected first, then best of pool)")
+    ] = None,
     style: Annotated[str | None, typer.Option(help="clean | punchy | none")] = None,
     reframe: Annotated[str | None, typer.Option(help="blur (fill) | crop (center)")] = None,
     captions: Annotated[bool | None, typer.Option("--captions/--no-captions")] = None,
@@ -101,7 +122,9 @@ def render_cmd(
     zoom: Annotated[bool | None, typer.Option("--zoom/--no-zoom")] = None,
     transitions: Annotated[bool | None, typer.Option("--transitions/--no-transitions")] = None,
     profanity: Annotated[str | None, typer.Option(help="off | mask | bleep")] = None,
-    music: Annotated[Path | None, typer.Option(exists=True, dir_okay=False, help="your own music bed")] = None,
+    music: Annotated[
+        Path | None, typer.Option(exists=True, dir_okay=False, help="your own music bed")
+    ] = None,
     riser: Annotated[bool, typer.Option(help="add a riser into the first cut/emphasis")] = False,
     out: Annotated[Path | None, typer.Option(help="output dir (default <run>/clips)")] = None,
 ) -> None:
@@ -110,8 +133,15 @@ def render_cmd(
     _check_choice(reframe, ("blur", "crop"), "--reframe")
     _check_choice(profanity, ("off", "mask", "bleep"), "--profanity")
     options = _render_options(
-        run_dir, style=style, reframe=reframe, captions=captions, hook_card=hook, sfx=sfx,
-        zoom=zoom, transitions=transitions, profanity=profanity,
+        run_dir,
+        style=style,
+        reframe=reframe,
+        captions=captions,
+        hook_card=hook,
+        sfx=sfx,
+        zoom=zoom,
+        transitions=transitions,
+        profanity=profanity,
         music_path=str(music) if music else None,
     )
     sidecars = render_run(run_dir, options, _csv(clip), clips, out, riser, progress=typer.echo)
@@ -126,12 +156,21 @@ def render_cmd(
 
 def publish_cmd(
     run_dir: RunDir,
-    clip: Annotated[str | None, typer.Option(help="comma list of rendered clip ids (default: all)")] = None,
-    platforms: Annotated[str, typer.Option(help="comma list: youtube-shorts,tiktok,instagram")] = "youtube-shorts",
+    clip: Annotated[
+        str | None, typer.Option(help="comma list of rendered clip ids (default: all)")
+    ] = None,
+    platforms: Annotated[
+        str, typer.Option(help="comma list: youtube-shorts,tiktok,instagram")
+    ] = "youtube-shorts",
     privacy: Annotated[str, typer.Option(help="private | unlisted | public")] = "private",
-    live: Annotated[bool, typer.Option(help="prepare a real upload (the repurposer still needs --yes)")] = False,
+    live: Annotated[
+        bool, typer.Option(help="prepare a real upload (the repurposer still needs --yes)")
+    ] = False,
     yes: Annotated[bool, typer.Option(help="with --live: pass --yes, i.e. really upload")] = False,
-    execute_now: Annotated[bool, typer.Option("--execute/--print-only", help="run the repurposer or only print its command")] = True,
+    execute_now: Annotated[
+        bool,
+        typer.Option("--execute/--print-only", help="run the repurposer or only print its command"),
+    ] = True,
 ) -> None:
     """hand rendered clips to multi-platform-repurposer. dry run unless --live --yes."""
     _check_choice(privacy, PRIVACIES, "--privacy")
@@ -148,8 +187,16 @@ def publish_cmd(
     if not sidecars:
         raise typer.BadParameter(f"no rendered clips in {clips_dir}; run `clipper render` first")
     profile = config_for_run(run_dir).content_type
-    plans = plan_publish(sidecars, clips_dir, run_dir / "publish", names, privacy, [profile],
-                         live=live, confirmed=live and yes)
+    plans = plan_publish(
+        sidecars,
+        clips_dir,
+        run_dir / "publish",
+        names,
+        privacy,
+        [profile],
+        live=live,
+        confirmed=live and yes,
+    )
     worst = 0
     for plan in plans:
         typer.echo(f"{plan.clip_id}: {format_command(plan)}")
@@ -158,8 +205,10 @@ def publish_cmd(
             typer.echo(output[-1200:] if output else f"exit {code}")
             worst = worst if code in (0, 3) else code
     if not live:
-        typer.echo("\ndry run: nothing was uploaded. a real upload needs --live --yes and youtube "
-                   "consent done once in the repurposer (task auth-youtube).")
+        typer.echo(
+            "\ndry run: nothing was uploaded. a real upload needs --live --yes and youtube "
+            "consent done once in the repurposer (task auth-youtube)."
+        )
     raise typer.Exit(worst)
 
 

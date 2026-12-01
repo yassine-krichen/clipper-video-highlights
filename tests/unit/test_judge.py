@@ -21,7 +21,13 @@ from clipper.types import JUDGE_DIMENSIONS, Atom, Candidate, JudgeResult, Word
 from clipper.util.log import read_events, read_stats
 
 _EQUAL_WEIGHTS = ScoringWeights(
-    hook=0.22, value=0.16, emotion=0.10, curiosity=0.12, novelty=0.10, completeness=0.18, payoff=0.12
+    hook=0.22,
+    value=0.16,
+    emotion=0.10,
+    curiosity=0.12,
+    novelty=0.10,
+    completeness=0.18,
+    payoff=0.12,
 )
 
 
@@ -162,7 +168,9 @@ class TestComputeKeywordBonus:
 class TestCollectPreviousContext:
     def test_includes_atoms_within_the_window_and_excludes_older_ones(self) -> None:
         atoms = [
-            _atom(0, 0, 10_000),  # 60_000 - 10_000(end) ... distance from candidate start (70_000) = 70_000-0=70_000 -> excluded
+            _atom(
+                0, 0, 10_000
+            ),  # 60_000 - 10_000(end) ... distance from candidate start (70_000) = 70_000-0=70_000 -> excluded
             _atom(1, 20_000, 30_000),  # distance = 70_000 - 20_000 = 50_000 -> included
             _atom(2, 40_000, 60_000),  # distance = 70_000 - 40_000 = 30_000 -> included
             _atom(3, 70_000, 90_000),  # the candidate's own first atom
@@ -207,7 +215,9 @@ class TestCollectPreviousContext:
         atoms = [_atom(0, 0, 1_000)]
         atoms_by_id = {a.id: a for a in atoms}
 
-        assert judge_stage.collect_previous_context(atoms_by_id, atom_start=0, window_ms=60_000) == []
+        assert (
+            judge_stage.collect_previous_context(atoms_by_id, atom_start=0, window_ms=60_000) == []
+        )
 
 
 class TestCollectFollowingContext:
@@ -256,7 +266,9 @@ class TestCollectFollowingContext:
         atoms = [_atom(0, 0, 1_000)]
         atoms_by_id = {a.id: a for a in atoms}
 
-        context = judge_stage.collect_following_context(atoms_by_id, atom_end=0, window_ms=30_000, max_atom_id=0)
+        context = judge_stage.collect_following_context(
+            atoms_by_id, atom_end=0, window_ms=30_000, max_atom_id=0
+        )
 
         assert context == []
 
@@ -321,8 +333,13 @@ class TestJudgeOneLlmSuccess:
         _patch_client(monkeypatch, fake_create)
 
         judged, used_fallback = await judge_stage._judge_one(
-            candidate, atoms_by_id, max_atom_id=1, cfg=Config(), run_dir=run_dir,
-            weights=_EQUAL_WEIGHTS, semaphore=asyncio.Semaphore(8),
+            candidate,
+            atoms_by_id,
+            max_atom_id=1,
+            cfg=Config(),
+            run_dir=run_dir,
+            weights=_EQUAL_WEIGHTS,
+            semaphore=asyncio.Semaphore(8),
         )
 
         assert used_fallback is False
@@ -339,7 +356,9 @@ class TestJudgeOneLlmSchemaFailureFallback:
         run_dir = tmp_path / "run"
         atoms = [_atom(0, 0, 1_000), _atom(1, 1_000, 2_000)]
         atoms_by_id = {a.id: a for a in atoms}
-        candidate = _candidate("c1", 0, 1, start_ms=0, end_ms=2_000, generator_hint="a hiring story")
+        candidate = _candidate(
+            "c1", 0, 1, start_ms=0, end_ms=2_000, generator_hint="a hiring story"
+        )
 
         async def fake_create(**kwargs: object) -> SimpleNamespace:
             # never valid json against `JudgeLLMResponse` -- exhausts
@@ -349,8 +368,13 @@ class TestJudgeOneLlmSchemaFailureFallback:
         _patch_client(monkeypatch, fake_create)
 
         judged, used_fallback = await judge_stage._judge_one(
-            candidate, atoms_by_id, max_atom_id=1, cfg=Config(), run_dir=run_dir,
-            weights=_EQUAL_WEIGHTS, semaphore=asyncio.Semaphore(8),
+            candidate,
+            atoms_by_id,
+            max_atom_id=1,
+            cfg=Config(),
+            run_dir=run_dir,
+            weights=_EQUAL_WEIGHTS,
+            semaphore=asyncio.Semaphore(8),
         )
 
         assert used_fallback is True
@@ -385,8 +409,13 @@ class TestJudgeOneLlmSchemaFailureFallback:
         _patch_client(monkeypatch, fake_create)
 
         judged, _ = await judge_stage._judge_one(
-            candidate, atoms_by_id, max_atom_id=0, cfg=Config(), run_dir=run_dir,
-            weights=_EQUAL_WEIGHTS, semaphore=asyncio.Semaphore(8),
+            candidate,
+            atoms_by_id,
+            max_atom_id=0,
+            cfg=Config(),
+            run_dir=run_dir,
+            weights=_EQUAL_WEIGHTS,
+            semaphore=asyncio.Semaphore(8),
         )
 
         assert judged.judge.title == "(judge failed)"
@@ -404,7 +433,10 @@ class TestJudgeConcurrencyLimit:
         run_dir = tmp_path / "run"
         run_dir.mkdir()
         atoms = [_atom(i, i * 1_000, i * 1_000 + 1_000) for i in range(20)]
-        candidates = [_candidate(f"c{i}", i, i, start_ms=i * 1_000, end_ms=i * 1_000 + 1_000) for i in range(20)]
+        candidates = [
+            _candidate(f"c{i}", i, i, start_ms=i * 1_000, end_ms=i * 1_000 + 1_000)
+            for i in range(20)
+        ]
 
         (run_dir / "atoms.json").write_text(json.dumps([a.model_dump() for a in atoms]))
         (run_dir / "candidates.json").write_text(json.dumps([c.model_dump() for c in candidates]))

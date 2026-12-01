@@ -49,7 +49,9 @@ def dedupe_temporal(
     kept: list[RefinedCandidate] = []
     rejected: list[dict[str, str]] = []
     for candidate in sorted(candidates, key=lambda c: c.score, reverse=True):
-        winner = next((k for k in kept if interval_iou(candidate, k) > _TEMPORAL_IOU_THRESHOLD), None)
+        winner = next(
+            (k for k in kept if interval_iou(candidate, k) > _TEMPORAL_IOU_THRESHOLD), None
+        )
         if winner is None:
             kept.append(candidate)
         else:
@@ -80,8 +82,13 @@ def dedupe_semantic(
             kept.append(candidate)
             continue
         similarity, winner = best
-        penalties = {**candidate.penalties, "redundancy": _REDUNDANCY_PENALTY_PER_COSINE * similarity}
-        text = " ".join(atoms_by_id[i].text for i in range(candidate.atom_start, candidate.atom_end + 1))
+        penalties = {
+            **candidate.penalties,
+            "redundancy": _REDUNDANCY_PENALTY_PER_COSINE * similarity,
+        }
+        text = " ".join(
+            atoms_by_id[i].text for i in range(candidate.atom_start, candidate.atom_end + 1)
+        )
         recomputed = compute_score(
             candidate.judge,
             cfg.resolved_scoring_weights(),
@@ -102,7 +109,9 @@ def dedupe_semantic(
 
 
 def transcript_text(candidate: RefinedCandidate, atoms_by_id: dict[int, Atom]) -> str:
-    return " ".join(atoms_by_id[i].text for i in range(candidate.atom_start, candidate.atom_end + 1))
+    return " ".join(
+        atoms_by_id[i].text for i in range(candidate.atom_start, candidate.atom_end + 1)
+    )
 
 
 def run_dedupe(run_dir: Path, cfg: Config, embedder: Embedder | None = None) -> None:
@@ -128,11 +137,15 @@ def run_dedupe(run_dir: Path, cfg: Config, embedder: Embedder | None = None) -> 
     kept, semantic_rejected = dedupe_semantic(embedded, cfg, atoms_by_id)
     rejected += semantic_rejected
 
-    (run_dir / _DEDUPED_JSON_FILENAME).write_text(json.dumps([c.model_dump() for c in kept], indent=2))
+    (run_dir / _DEDUPED_JSON_FILENAME).write_text(
+        json.dumps([c.model_dump() for c in kept], indent=2)
+    )
 
     # gate wrote the earlier rejects to the same file; append rather than overwrite.
     rejected_path = run_dir / _REJECTED_JSON_FILENAME
-    previous = json.loads(rejected_path.read_text(encoding="utf-8")) if rejected_path.exists() else []
+    previous = (
+        json.loads(rejected_path.read_text(encoding="utf-8")) if rejected_path.exists() else []
+    )
     previous = [r for r in previous if r.get("stage") != _STAGE]
     rejected_path.write_text(json.dumps(previous + rejected, indent=2))
 

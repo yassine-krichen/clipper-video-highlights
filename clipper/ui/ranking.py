@@ -276,11 +276,15 @@ def render_rank_table(pool: RankedPool, limit: int | None = None) -> str:
     rows = pool.clips[:limit] if limit else pool.clips
     w = pool.weights
     lines = [
-        (f"ranked clips for {pool.run_id} ({len(pool.clips)} in pool, "
-        f"recommended length {pool.recommended_length_ms[0] // 1000}-"
-        f"{pool.recommended_length_ms[1] // 1000}s)"),
-        (f"composite = {w.judge:.2f}*judge + {w.standalone:.2f}*standalone + "
-        f"{w.boundaries:.2f}*boundaries + {w.length_fit:.2f}*length_fit"),
+        (
+            f"ranked clips for {pool.run_id} ({len(pool.clips)} in pool, "
+            f"recommended length {pool.recommended_length_ms[0] // 1000}-"
+            f"{pool.recommended_length_ms[1] // 1000}s)"
+        ),
+        (
+            f"composite = {w.judge:.2f}*judge + {w.standalone:.2f}*standalone + "
+            f"{w.boundaries:.2f}*boundaries + {w.length_fit:.2f}*length_fit"
+        ),
         "",
         f"{'#':>2}  {'id':<7} {'pick':<4} {'score':>5} {'judge':>5} {'time':<13} {'len':>5}  title",
     ]
@@ -292,5 +296,8 @@ def render_rank_table(pool: RankedPool, limit: int | None = None) -> str:
         )
         if c.flags:
             lines.append(f"{'':>9}! {'; '.join(c.flags)}")
-    lines += ["", "'pick' = chosen by select. render any of them: clipper render <run> --clip id1,id2"]
+    lines += [
+        "",
+        "'pick' = chosen by select. render any of them: clipper render <run> --clip id1,id2",
+    ]
     return "\n".join(lines)

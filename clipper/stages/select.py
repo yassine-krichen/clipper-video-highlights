@@ -43,7 +43,9 @@ def timeline_proximity(candidate: RefinedCandidate, picked: list[RefinedCandidat
         return 1.0
     if gap_ms >= _PROXIMITY_ZERO_AT_MS:
         return 0.0
-    return 1.0 - (gap_ms - _PROXIMITY_FULL_WITHIN_MS) / (_PROXIMITY_ZERO_AT_MS - _PROXIMITY_FULL_WITHIN_MS)
+    return 1.0 - (gap_ms - _PROXIMITY_FULL_WITHIN_MS) / (
+        _PROXIMITY_ZERO_AT_MS - _PROXIMITY_FULL_WITHIN_MS
+    )
 
 
 def _max_cosine(candidate: RefinedCandidate, picked: list[RefinedCandidate]) -> float:
@@ -61,9 +63,11 @@ def select_clips(candidates: list[RefinedCandidate], clip_count: int) -> list[Re
     while remaining and len(picked) < clip_count:
         best = max(
             remaining,
-            key=lambda c: c.score
-            - _SIMILARITY_WEIGHT * _max_cosine(c, picked)
-            - _PROXIMITY_WEIGHT * timeline_proximity(c, picked),
+            key=lambda c: (
+                c.score
+                - _SIMILARITY_WEIGHT * _max_cosine(c, picked)
+                - _PROXIMITY_WEIGHT * timeline_proximity(c, picked)
+            ),
         )
         picked.append(best)
         remaining.remove(best)

@@ -96,7 +96,9 @@ class Candidate(BaseModel):
 class JudgeResult(BaseModel):
     candidate_id: str
     dimensions: dict[str, int]  # keys fixed: see JUDGE_DIMENSIONS, each 1-10
-    standalone_level: int  # 0 fully standalone, 1 minor gap, 2 imperfect, 3 depends on prior context
+    standalone_level: (
+        int  # 0 fully standalone, 1 minor gap, 2 imperfect, 3 depends on prior context
+    )
     suggested_atom_start: int
     suggested_atom_end: int
     reason: str  # <= 40 words

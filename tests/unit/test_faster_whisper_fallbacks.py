@@ -24,7 +24,9 @@ class _FakeWord:
 
 
 class _FakeSegment:
-    def __init__(self, id: int, start: float, end: float, text: str, words: list[_FakeWord]) -> None:
+    def __init__(
+        self, id: int, start: float, end: float, text: str, words: list[_FakeWord]
+    ) -> None:
         self.id = id
         self.start = start
         self.end = end

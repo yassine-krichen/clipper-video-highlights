@@ -38,7 +38,9 @@ def _load_hooks(language: str) -> tuple[list[str], re.Pattern[str]]:
     return phrases, currency_pattern
 
 
-def _atom_matches_hook(atom_text: str, phrases: list[str], currency_pattern: re.Pattern[str]) -> bool:
+def _atom_matches_hook(
+    atom_text: str, phrases: list[str], currency_pattern: re.Pattern[str]
+) -> bool:
     """case-insensitive substring match against `phrases`, or a currency
     regex match -- deliberately simple (no stemming/tokenization), matching
     the spec's "numbers with currency, etc." framing as a lightweight

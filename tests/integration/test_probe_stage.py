@@ -152,9 +152,7 @@ class TestRunProbeRejectsInvalidSource:
 
 
 class TestRunProbeExtractionFailure:
-    def test_logs_extraction_failed_when_ffmpeg_cannot_write_output(
-        self, tmp_path: Path
-    ) -> None:
+    def test_logs_extraction_failed_when_ffmpeg_cannot_write_output(self, tmp_path: Path) -> None:
         """drives a genuine (unmocked) ffmpeg extraction failure: the source
         passes ffprobe validation (real, valid audio+video, >=60s), but
         `run_dir/audio.wav` is pre-created as a directory, so ffmpeg's real

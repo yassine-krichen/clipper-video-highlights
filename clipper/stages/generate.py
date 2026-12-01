@@ -28,7 +28,9 @@ _ATOMS_JSON_FILENAME = "atoms.json"
 _CANDIDATES_JSON_FILENAME = "candidates.json"
 
 
-def _snap_to_atom_boundaries(candidate: Candidate, atoms_by_id: dict[int, Atom]) -> Candidate | None:
+def _snap_to_atom_boundaries(
+    candidate: Candidate, atoms_by_id: dict[int, Atom]
+) -> Candidate | None:
     """defensive normalization, not a geometric "snap to nearest boundary"
     operation: every generator already builds candidates directly from atom
     objects (`clipper/generators/base.py`'s `build_candidate`), so

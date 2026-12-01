@@ -31,9 +31,7 @@ def _duration_ms(wav_path: Path) -> int:
 
 
 class TestChunkWavShortAudio:
-    def test_audio_shorter_than_chunk_duration_is_returned_unchanged(
-        self, tmp_path: Path
-    ) -> None:
+    def test_audio_shorter_than_chunk_duration_is_returned_unchanged(self, tmp_path: Path) -> None:
         audio_path = _extracted_audio(tmp_path)
 
         chunks = chunk_wav(audio_path, chunk_duration_ms=600_000, overlap_ms=2_000)
@@ -55,9 +53,7 @@ class TestChunkWavMultiChunkSplitting:
             assert chunk_path.exists()
             assert chunk_path != audio_path
 
-    def test_chunk_offsets_are_strictly_increasing_and_start_at_zero(
-        self, tmp_path: Path
-    ) -> None:
+    def test_chunk_offsets_are_strictly_increasing_and_start_at_zero(self, tmp_path: Path) -> None:
         audio_path = _extracted_audio(tmp_path)
 
         chunks = chunk_wav(audio_path, chunk_duration_ms=30_000, overlap_ms=2_000)
@@ -67,9 +63,7 @@ class TestChunkWavMultiChunkSplitting:
         assert offsets == sorted(set(offsets))
         assert all(b - a == 28_000 for a, b in pairwise(offsets))
 
-    def test_consecutive_chunks_overlap_by_the_requested_amount(
-        self, tmp_path: Path
-    ) -> None:
+    def test_consecutive_chunks_overlap_by_the_requested_amount(self, tmp_path: Path) -> None:
         audio_path = _extracted_audio(tmp_path)
 
         chunks = chunk_wav(audio_path, chunk_duration_ms=30_000, overlap_ms=2_000)

@@ -37,7 +37,9 @@ def _split_into_regions(atoms: list[Atom]) -> list[list[Atom]]:
     return regions
 
 
-def _contiguous_runs_within_duration_bounds(region: list[Atom], cfg: Config) -> list[tuple[int, int]]:
+def _contiguous_runs_within_duration_bounds(
+    region: list[Atom], cfg: Config
+) -> list[tuple[int, int]]:
     """every `(start_index, end_index)` pair of *region-local* indices whose
     atom span (`region[end_index].end_ms - region[start_index].start_ms`)
     fits `[cfg.min_duration_ms, cfg.max_duration_ms]`.
@@ -99,7 +101,5 @@ def generate_discourse(atoms: list[Atom], cfg: Config) -> list[Candidate]:
     for region in _split_into_regions(atoms):
         runs = _contiguous_runs_within_duration_bounds(region, cfg)
         for start_index, end_index in _select_representative_runs(runs, region):
-            candidates.append(
-                build_candidate(region[start_index], region[end_index], "discourse")
-            )
+            candidates.append(build_candidate(region[start_index], region[end_index], "discourse"))
     return candidates

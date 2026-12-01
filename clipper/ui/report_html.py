@@ -129,7 +129,9 @@ def _clip_row(clip: RankedClip, source: Path, rendered_dir: Path, report_dir: Pa
     picked = '<span class="picked">picked by select</span> · ' if clip.selected else ""
     flags = "".join(f"<li>{e(f)}</li>" for f in clip.flags)
     missing = (
-        f"<p class='why'>Missing context: {e(clip.missing_context)}</p>" if clip.missing_context else ""
+        f"<p class='why'>Missing context: {e(clip.missing_context)}</p>"
+        if clip.missing_context
+        else ""
     )
     return f"""
 <article class="clip" id="{e(clip.id)}">
@@ -166,7 +168,9 @@ def _timeline(pool: RankedPool) -> str:
     )
 
 
-def build_report(pool: RankedPool, run_dir: Path, source: Path, rendered_dir: Path | None = None) -> str:
+def build_report(
+    pool: RankedPool, run_dir: Path, source: Path, rendered_dir: Path | None = None
+) -> str:
     rendered_dir = rendered_dir or run_dir / "clips"
     w = pool.weights
     low, high = pool.recommended_length_ms
@@ -196,7 +200,9 @@ def build_report(pool: RankedPool, run_dir: Path, source: Path, rendered_dir: Pa
 """
 
 
-def write_report(pool: RankedPool, run_dir: Path, source: Path, rendered_dir: Path | None = None) -> Path:
+def write_report(
+    pool: RankedPool, run_dir: Path, source: Path, rendered_dir: Path | None = None
+) -> Path:
     path = run_dir / "report.html"
     path.write_text(build_report(pool, run_dir, source, rendered_dir), encoding="utf-8")
     return path

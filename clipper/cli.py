@@ -90,10 +90,14 @@ def inspect(run_dir: Annotated[Path, typer.Argument(exists=True, file_okay=False
 def eval(
     golden_dir: Annotated[Path, typer.Argument(exists=True, file_okay=False)],
     config: Annotated[Path | None, typer.Option(help="yaml config file")] = None,
-    out: Annotated[Path, typer.Option(help="where eval/<timestamp>_<config>.json goes")] = Path("eval"),
+    out: Annotated[Path, typer.Option(help="where eval/<timestamp>_<config>.json goes")] = Path(
+        "eval"
+    ),
 ) -> None:
     """run discovery on every golden video and report hit@n, recall_pool and friends."""
-    report_path = run_eval(golden_dir, Config.from_yaml(config), config.stem if config else "default", out)
+    report_path = run_eval(
+        golden_dir, Config.from_yaml(config), config.stem if config else "default", out
+    )
     typer.echo(render_table(json.loads(report_path.read_text(encoding="utf-8"))))
     typer.echo(f"saved: {report_path}")
 

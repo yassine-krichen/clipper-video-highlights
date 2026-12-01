@@ -35,8 +35,13 @@ def build_atoms(start_ms: int = 30_000, word_ms: int = 380, gap_ms: int = 600) -
             cursor += word_ms
         atoms.append(
             Atom(
-                id=i, start_ms=words[0].start_ms, end_ms=words[-1].end_ms, text=sentence,
-                words=words, pause_before_ms=0 if i == 0 else gap_ms, pause_after_ms=gap_ms,
+                id=i,
+                start_ms=words[0].start_ms,
+                end_ms=words[-1].end_ms,
+                text=sentence,
+                words=words,
+                pause_before_ms=0 if i == 0 else gap_ms,
+                pause_after_ms=gap_ms,
             )
         )
         cursor += gap_ms
@@ -60,8 +65,15 @@ def build_run(run_dir: Path, cfg: Config | None = None) -> Path:
     pool = [strong, mid, weak]
 
     (run_dir / "input.json").write_text(
-        json.dumps({"source_path": str(FIXTURE_VIDEO), "duration_ms": FIXTURE_DURATION_MS,
-                    "sha256": "x", "config": cfg.model_dump(), "probe": {}}),
+        json.dumps(
+            {
+                "source_path": str(FIXTURE_VIDEO),
+                "duration_ms": FIXTURE_DURATION_MS,
+                "sha256": "x",
+                "config": cfg.model_dump(),
+                "probe": {},
+            }
+        ),
         encoding="utf-8",
     )
     (run_dir / "atoms.json").write_text(
@@ -72,18 +84,29 @@ def build_run(run_dir: Path, cfg: Config | None = None) -> Path:
     )
     clips = []
     for i, c in enumerate([strong, weak], start=1):
-        clips.append({
-            "id": f"clip_{i:02d}", "segments": [s.model_dump() for s in c.segments],
-            "duration_ms": c.segments[0].end_ms - c.segments[0].start_ms,
-            "atom_range": [c.atom_start, c.atom_end], "score": c.score,
-            "dimensions": dict.fromkeys(JUDGE_DIMENSIONS, 8), "standalone_level": c.judge.standalone_level,
-            "penalties": c.penalties, "reason": "because", "title": c.judge.title,
-            "transcript": "", "generators": c.generators, "speaker": None,
-        })
+        clips.append(
+            {
+                "id": f"clip_{i:02d}",
+                "segments": [s.model_dump() for s in c.segments],
+                "duration_ms": c.segments[0].end_ms - c.segments[0].start_ms,
+                "atom_range": [c.atom_start, c.atom_end],
+                "score": c.score,
+                "dimensions": dict.fromkeys(JUDGE_DIMENSIONS, 8),
+                "standalone_level": c.judge.standalone_level,
+                "penalties": c.penalties,
+                "reason": "because",
+                "title": c.judge.title,
+                "transcript": "",
+                "generators": c.generators,
+                "speaker": None,
+            }
+        )
     manifest = ClipManifest(
         run_id=run_dir.name,
         source=SourceInfo(path=FIXTURE_VIDEO.name, duration_ms=FIXTURE_DURATION_MS, sha256="x"),
-        config=cfg.model_dump(), clips=clips, stats={},
+        config=cfg.model_dump(),
+        clips=clips,
+        stats={},
     )
     (run_dir / "selected.json").write_text(manifest.model_dump_json(), encoding="utf-8")
     return run_dir

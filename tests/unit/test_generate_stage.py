@@ -151,7 +151,9 @@ class TestRunGenerateOrchestration:
 
         def _stub_generate_discourse(atoms, cfg):
             return [
-                _candidate("discourse", 0, 1, start_ms=0, end_ms=20_000),  # duplicate range of llm_pass
+                _candidate(
+                    "discourse", 0, 1, start_ms=0, end_ms=20_000
+                ),  # duplicate range of llm_pass
                 _candidate("discourse", 2, 3, start_ms=20_000, end_ms=40_000),
             ]
 
@@ -159,7 +161,9 @@ class TestRunGenerateOrchestration:
             return []
 
         def _stub_generate_coverage(atoms, cfg, existing):
-            return [_candidate("coverage", 3, 3, start_ms=30_000, end_ms=31_000)]  # single atom, too short, dropped
+            return [
+                _candidate("coverage", 3, 3, start_ms=30_000, end_ms=31_000)
+            ]  # single atom, too short, dropped
 
         monkeypatch.setattr(generate_stage, "generate_llm_pass", _stub_generate_llm_pass)
         monkeypatch.setattr(generate_stage, "generate_discourse", _stub_generate_discourse)
@@ -255,7 +259,9 @@ class TestCoverageRunsAfterDurationBoundsFiltering:
         cfg = Config(min_duration_ms=5_000, max_duration_ms=50_000)
 
         async def _stub_generate_llm_pass(atoms, cfg, run_dir):
-            return [_candidate("llm_pass", 0, 1, start_ms=0, end_ms=4_000)]  # too short, will be dropped
+            return [
+                _candidate("llm_pass", 0, 1, start_ms=0, end_ms=4_000)
+            ]  # too short, will be dropped
 
         def _stub_generate_discourse(atoms, cfg):
             return []

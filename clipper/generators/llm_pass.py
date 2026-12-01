@@ -88,7 +88,9 @@ def _build_user_prompt(atoms: list[Atom], cfg: Config) -> str:
     )
 
 
-def _chunk_atoms_by_time(atoms: list[Atom], chunk_duration_ms: int, overlap_ms: int) -> list[list[Atom]]:
+def _chunk_atoms_by_time(
+    atoms: list[Atom], chunk_duration_ms: int, overlap_ms: int
+) -> list[list[Atom]]:
     """split `atoms` into time-based chunks, each spanning up to
     `chunk_duration_ms`, with consecutive chunks overlapping by
     `overlap_ms` -- same spirit as `clipper/transcribers/groq.py`'s
@@ -198,6 +200,8 @@ async def generate_llm_pass(atoms: list[Atom], cfg: Config, run_dir: Path) -> li
                 continue
 
             seen_ranges.add(range_key)
-            candidates.append(build_candidate(start_atom, end_atom, _GENERATOR_NAME, hint=proposal.hint))
+            candidates.append(
+                build_candidate(start_atom, end_atom, _GENERATOR_NAME, hint=proposal.hint)
+            )
 
     return candidates

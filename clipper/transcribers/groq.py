@@ -195,9 +195,7 @@ def stitch_chunks(
     all_words: list[Word] = []
     all_segments: list[dict] = []
 
-    for index, (transcript, offset_ms) in enumerate(
-        zip(chunk_transcripts, chunk_start_offsets_ms)
-    ):
+    for index, (transcript, offset_ms) in enumerate(zip(chunk_transcripts, chunk_start_offsets_ms)):
         shifted_words = [_shift_word(w, offset_ms) for w in transcript.words]
         shifted_segments = [_shift_segment(s, offset_ms) for s in transcript.segments]
 
@@ -279,7 +277,12 @@ def _words_from_segments(segments: list[dict]) -> list[Word]:
         for token in tokens:
             share = (end_ms - start_ms) * len(token) / total_chars
             words.append(
-                Word(text=token, start_ms=round(cursor), end_ms=round(cursor + share), confidence=None)
+                Word(
+                    text=token,
+                    start_ms=round(cursor),
+                    end_ms=round(cursor + share),
+                    confidence=None,
+                )
             )
             cursor += share
     return words

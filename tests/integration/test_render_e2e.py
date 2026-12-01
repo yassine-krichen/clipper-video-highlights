@@ -16,8 +16,19 @@ from tests.unit.run_builder import FIXTURE_VIDEO, build_run
 
 def _probe(path: Path) -> dict:
     out = subprocess.run(
-        ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_streams", "-show_format", str(path)],
-        capture_output=True, text=True, check=True,
+        [
+            "ffprobe",
+            "-v",
+            "quiet",
+            "-print_format",
+            "json",
+            "-show_streams",
+            "-show_format",
+            str(path),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout
     return json.loads(out)
 
@@ -29,13 +40,22 @@ def run_dir(tmp_path_factory) -> Path:
 
 @pytest.mark.parametrize("style", ["clean", "punchy", "none"])
 def test_render_produces_publishable_vertical_clip(run_dir: Path, style: str, tmp_path: Path):
-    (sidecar,) = render_run(run_dir, RenderOptions(style=style, profanity="bleep"),
-                            clip_ids=["clip_01"], out_dir=tmp_path)
+    (sidecar,) = render_run(
+        run_dir,
+        RenderOptions(style=style, profanity="bleep"),
+        clip_ids=["clip_01"],
+        out_dir=tmp_path,
+    )
     video = tmp_path / "clip_01.mp4"
     info = _probe(video)
     v = next(s for s in info["streams"] if s["codec_type"] == "video")
     a = next(s for s in info["streams"] if s["codec_type"] == "audio")
-    assert (v["codec_name"], v["width"], v["height"], v["pix_fmt"]) == ("h264", 1080, 1920, "yuv420p")
+    assert (v["codec_name"], v["width"], v["height"], v["pix_fmt"]) == (
+        "h264",
+        1080,
+        1920,
+        "yuv420p",
+    )
     assert (a["codec_name"], a["sample_rate"]) == ("aac", "48000")
     assert abs(float(info["format"]["duration"]) * 1000 - sidecar.duration_ms) < 150
 
@@ -53,16 +73,37 @@ def test_already_vertical_source_renders_to_full_frame_1080x1920(tmp_path: Path)
     run = build_run(tmp_path / "run")
     vertical = tmp_path / "vertical.mp4"
     subprocess.run(
-        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-t", "70",
-         "-i", str(FIXTURE_VIDEO), "-vf", "crop=270:480,scale=540:960", "-c:v", "libx264",
-         "-preset", "ultrafast", "-c:a", "aac", str(vertical)],
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-t",
+            "70",
+            "-i",
+            str(FIXTURE_VIDEO),
+            "-vf",
+            "crop=270:480,scale=540:960",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-c:a",
+            "aac",
+            str(vertical),
+        ],
         check=True,
     )
     data = json.loads((run / "input.json").read_text())
     data["source_path"] = str(vertical)
     (run / "input.json").write_text(json.dumps(data))
-    (sidecar,) = render_run(run, RenderOptions(style="clean"), clip_ids=["alt_01"], out_dir=tmp_path / "o")
-    v = next(s for s in _probe(tmp_path / "o" / "alt_01.mp4")["streams"] if s["codec_type"] == "video")
+    (sidecar,) = render_run(
+        run, RenderOptions(style="clean"), clip_ids=["alt_01"], out_dir=tmp_path / "o"
+    )
+    v = next(
+        s for s in _probe(tmp_path / "o" / "alt_01.mp4")["streams"] if s["codec_type"] == "video"
+    )
     assert (v["width"], v["height"]) == (1080, 1920)
     assert sidecar.duration_ms > 0
 

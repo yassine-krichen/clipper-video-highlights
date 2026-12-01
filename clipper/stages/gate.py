@@ -24,7 +24,9 @@ _MIN_MEAN_CONFIDENCE = 0.5
 _LOW_CONFIDENCE_WORD_FLOOR = 15
 
 
-def gate_reason(candidate: RefinedCandidate, atoms_by_id: dict[int, Atom], cfg: Config) -> str | None:
+def gate_reason(
+    candidate: RefinedCandidate, atoms_by_id: dict[int, Atom], cfg: Config
+) -> str | None:
     """the first hard-reject reason that applies, or `None` if it passes."""
     if candidate.judge.standalone_level == 3:
         return "standalone_level 3: depends on prior context"
@@ -74,6 +76,8 @@ def run_gate(run_dir: Path, cfg: Config) -> None:
         rejected.append({"candidate_id": candidate.id, "stage": _STAGE, "reason": reason})
         append_event(run_dir, _STAGE, "rejected", {"candidate_id": candidate.id, "reason": reason})
 
-    (run_dir / _GATED_JSON_FILENAME).write_text(json.dumps([c.model_dump() for c in kept], indent=2))
+    (run_dir / _GATED_JSON_FILENAME).write_text(
+        json.dumps([c.model_dump() for c in kept], indent=2)
+    )
     (run_dir / _REJECTED_JSON_FILENAME).write_text(json.dumps(rejected, indent=2))
     record_stat(run_dir, "candidates", "after_gate", len(kept))

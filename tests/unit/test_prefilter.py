@@ -164,7 +164,9 @@ class TestSilenceRatioProxy:
         expected_silence_term = 0.15 * (1 - silence_ratio)
 
         # isolate: subtract every other term's known contribution.
-        other_terms = 0.40 * 0 + 0.20 * prefilter_stage._duration_fit(30_000, cfg) + 0.15 * (1 / 3) + 0.10 * 0
+        other_terms = (
+            0.40 * 0 + 0.20 * prefilter_stage._duration_fit(30_000, cfg) + 0.15 * (1 / 3) + 0.10 * 0
+        )
         assert score == other_terms + expected_silence_term
 
     def test_external_pauses_outside_the_span_are_not_counted(self) -> None:
@@ -217,9 +219,9 @@ class TestSelectTopAndCapEnforcement:
         # a deliberately terrible llm_pass candidate: even with +0.40 for
         # llm_pass membership, its other terms are all zero, keeping it well
         # below every high-scorer above.
-        weak_llm_pass = _candidate(["llm_pass"], 99, 99, 0, 0, candidate_id="weak_llm_pass").model_copy(
-            update={"pre_score": 0.05}
-        )
+        weak_llm_pass = _candidate(
+            ["llm_pass"], 99, 99, 0, 0, candidate_id="weak_llm_pass"
+        ).model_copy(update={"pre_score": 0.05})
         candidates = high_scorers + [weak_llm_pass]
 
         kept = prefilter_stage._select_top_and_llm_pass(candidates, judge_cap=3)
@@ -243,9 +245,7 @@ class TestRunPrefilterStageWiring:
             _candidate(["lexical"], 2, 3, 20_000, 40_000, candidate_id="b"),
             _candidate(["coverage"], 4, 5, 40_000, 60_000, candidate_id="c"),
         ]
-        (run_dir / "candidates.json").write_text(
-            json.dumps([c.model_dump() for c in candidates])
-        )
+        (run_dir / "candidates.json").write_text(json.dumps([c.model_dump() for c in candidates]))
 
         prefilter_stage.run_prefilter(run_dir, cfg)
 
@@ -291,13 +291,15 @@ class TestRunPrefilterStageWiring:
         cfg = Config(min_duration_ms=10_000, max_duration_ms=50_000, judge_cap=1)
 
         candidates = [
-            _candidate(["discourse", "coverage", "lexical"], 0, 2, 0, 30_000, candidate_id="great1"),
-            _candidate(["discourse", "coverage", "lexical"], 3, 5, 30_000, 60_000, candidate_id="great2"),
+            _candidate(
+                ["discourse", "coverage", "lexical"], 0, 2, 0, 30_000, candidate_id="great1"
+            ),
+            _candidate(
+                ["discourse", "coverage", "lexical"], 3, 5, 30_000, 60_000, candidate_id="great2"
+            ),
             _candidate(["llm_pass"], 6, 7, 60_000, 70_000, candidate_id="weak_llm_pass"),
         ]
-        (run_dir / "candidates.json").write_text(
-            json.dumps([c.model_dump() for c in candidates])
-        )
+        (run_dir / "candidates.json").write_text(json.dumps([c.model_dump() for c in candidates]))
 
         prefilter_stage.run_prefilter(run_dir, cfg)
 

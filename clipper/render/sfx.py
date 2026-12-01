@@ -144,7 +144,9 @@ def envelope(signal: np.ndarray, attack_ms: float = 5.0, release_ms: float = 250
     return out[: len(signal)]
 
 
-def duck_gain(speech_mono: np.ndarray, depth_db: float = 6.0, threshold: float = 0.02) -> np.ndarray:
+def duck_gain(
+    speech_mono: np.ndarray, depth_db: float = 6.0, threshold: float = 0.02
+) -> np.ndarray:
     """gain curve for the effect bus: 1.0 in silence, down by `depth_db`
     while speech is above `threshold` (linear amplitude)."""
     env = envelope(speech_mono)

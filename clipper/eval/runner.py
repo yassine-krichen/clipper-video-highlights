@@ -47,12 +47,17 @@ def evaluate_video(golden_video: Path, work_dir: Path, cfg: Config) -> dict[str,
         )
     )
 
-    run_cfg = cfg.model_copy(update={"content_type": annotations.get("content_type", cfg.content_type)})
+    run_cfg = cfg.model_copy(
+        update={"content_type": annotations.get("content_type", cfg.content_type)}
+    )
     for name in _STAGES_AFTER_TRANSCRIBE:
         run_stage(name, run_dir, run_cfg)
 
     manifest = json.loads((run_dir / "selected.json").read_text(encoding="utf-8"))
-    selected = [Interval(c["segments"][0]["start_ms"], c["segments"][-1]["end_ms"]) for c in manifest["clips"]]
+    selected = [
+        Interval(c["segments"][0]["start_ms"], c["segments"][-1]["end_ms"])
+        for c in manifest["clips"]
+    ]
     pool = _intervals(json.loads((run_dir / "judged.json").read_text(encoding="utf-8")))
     deduped = json.loads((run_dir / "deduped.json").read_text(encoding="utf-8"))
     selected_ranges = {tuple(c["atom_range"]) for c in manifest["clips"]}
@@ -97,7 +102,9 @@ def render_table(report: dict) -> str:
     lines = ["  ".join(f"{c:>16}" for c in columns)]
     for row in report["videos"]:
         cells = [
-            "n/a" if row[c] is None else (f"{row[c]:.2f}" if isinstance(row[c], float) else str(row[c]))
+            "n/a"
+            if row[c] is None
+            else (f"{row[c]:.2f}" if isinstance(row[c], float) else str(row[c]))
             for c in columns
         ]
         lines.append("  ".join(f"{c:>16}" for c in cells))

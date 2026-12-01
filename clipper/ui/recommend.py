@@ -61,35 +61,87 @@ def option_rows(
     count, count_reason = recommended_clip_count(source_ms, strong_in_pool)
     low, high = recommended_length_ms(platform)
     return [
-        OptionRow("content profile", "--profile", "podcast",
-                  "podcast" if "podcast" in profiles else (profiles[0] if profiles else "podcast"),
-                  f"steers the judge; pick the closest show type ({', '.join(profiles) or 'podcast'})"),
-        OptionRow("run until", "--until", "pick", "pick",
-                  "stop at the ranked list first, look at report.html, then render the ones you like"),
+        OptionRow(
+            "content profile",
+            "--profile",
+            "podcast",
+            "podcast" if "podcast" in profiles else (profiles[0] if profiles else "podcast"),
+            f"steers the judge; pick the closest show type ({', '.join(profiles) or 'podcast'})",
+        ),
+        OptionRow(
+            "run until",
+            "--until",
+            "pick",
+            "pick",
+            "stop at the ranked list first, look at report.html, then render the ones you like",
+        ),
         OptionRow("number of clips", "--clips", "5", str(count), count_reason),
-        OptionRow("min clip length (s)", "--min-len", "25", str(low // 1000),
-                  "under 25 s rarely holds a complete thought"),
-        OptionRow("max clip length (s)", "--max-len", "90", str(high // 1000),
-                  "shorts past 60 s lose completion rate; discovery default allows 90"),
-        OptionRow("style", "--style", "clean", "clean",
-                  "clean = readable captions + hook line + subtle motion; punchy = bolder, more sfx; "
-                  "none = plain cut"),
-        OptionRow("captions", "--captions/--no-captions", "on", "on",
-                  "most short-form views start muted"),
-        OptionRow("caption language", "--language", "auto", "auto",
-                  "captions use the transcript, so they follow whatever was spoken"),
-        OptionRow("sound effects", "--sfx/--no-sfx", "on", "on",
-                  "one soft whoosh on the hook (more with punchy), always under the voice"),
-        OptionRow("platforms", "--platforms", "youtube-shorts", "youtube-shorts",
-                  "the only platform the repurposer can really upload to today"),
-        OptionRow("privacy", "--privacy", "private", "private",
-                  "check the upload in studio before making it public"),
-        OptionRow("publish mode", "--live", "dry run", "dry run",
-                  "a live upload needs --live AND --yes, and youtube consent done once"),
+        OptionRow(
+            "min clip length (s)",
+            "--min-len",
+            "25",
+            str(low // 1000),
+            "under 25 s rarely holds a complete thought",
+        ),
+        OptionRow(
+            "max clip length (s)",
+            "--max-len",
+            "90",
+            str(high // 1000),
+            "shorts past 60 s lose completion rate; discovery default allows 90",
+        ),
+        OptionRow(
+            "style",
+            "--style",
+            "clean",
+            "clean",
+            "clean = readable captions + hook line + subtle motion; punchy = bolder, more sfx; "
+            "none = plain cut",
+        ),
+        OptionRow(
+            "captions", "--captions/--no-captions", "on", "on", "most short-form views start muted"
+        ),
+        OptionRow(
+            "caption language",
+            "--language",
+            "auto",
+            "auto",
+            "captions use the transcript, so they follow whatever was spoken",
+        ),
+        OptionRow(
+            "sound effects",
+            "--sfx/--no-sfx",
+            "on",
+            "on",
+            "one soft whoosh on the hook (more with punchy), always under the voice",
+        ),
+        OptionRow(
+            "platforms",
+            "--platforms",
+            "youtube-shorts",
+            "youtube-shorts",
+            "the only platform the repurposer can really upload to today",
+        ),
+        OptionRow(
+            "privacy",
+            "--privacy",
+            "private",
+            "private",
+            "check the upload in studio before making it public",
+        ),
+        OptionRow(
+            "publish mode",
+            "--live",
+            "dry run",
+            "dry run",
+            "a live upload needs --live AND --yes, and youtube consent done once",
+        ),
     ]
 
 
-def estimate(source_ms: int, judge_cap: int, clips: int, clip_len_ms: int, until: str) -> dict[str, str]:
+def estimate(
+    source_ms: int, judge_cap: int, clips: int, clip_len_ms: int, until: str
+) -> dict[str, str]:
     """rough cost and wall time, before anything runs. llm cost uses the
     client's placeholder price; wall time assumes the remote transcriber."""
     minutes = source_ms / 60_000

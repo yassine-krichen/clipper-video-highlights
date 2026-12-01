@@ -23,7 +23,11 @@ def test_crossfades_shorten_the_output_and_shift_segment_starts():
     durations = [10_000, 8_000, 5_000]
     assert output_duration_ms(durations, transitions=False) == 23_000
     assert output_duration_ms(durations, transitions=True) == 23_000 - 2 * TRANSITION_MS
-    assert segment_output_starts_ms(durations, True) == [0, 10_000 - TRANSITION_MS, 18_000 - 2 * TRANSITION_MS]
+    assert segment_output_starts_ms(durations, True) == [
+        0,
+        10_000 - TRANSITION_MS,
+        18_000 - 2 * TRANSITION_MS,
+    ]
 
 
 def test_letterboxed_layout_puts_captions_under_the_picture_and_hook_above():
@@ -54,19 +58,38 @@ def test_graph_crossfades_multi_segment_clips_and_burns_ass_last():
 
 
 def test_rotated_phone_video_is_treated_as_vertical():
-    probe = {"streams": [{"codec_type": "video", "width": 1920, "height": 1080,
-                          "avg_frame_rate": "30/1", "side_data_list": [{"rotation": -90}]}]}
+    probe = {
+        "streams": [
+            {
+                "codec_type": "video",
+                "width": 1920,
+                "height": 1080,
+                "avg_frame_rate": "30/1",
+                "side_data_list": [{"rotation": -90}],
+            }
+        ]
+    }
     assert source_video_from_probe(probe).is_vertical
 
 
 def _sidecar(title: str = "a <bad> title") -> RenderSidecar:
     return RenderSidecar(
-        clip_id="clip_01", video="clip_01.mp4", source="x.mp4",
-        segments=[Segment(start_ms=0, end_ms=30_000)], duration_ms=30_000, title=title,
-        hook_text=None, options=resolve_options(RenderOptions()), caption_words=0,
-        emphasis_words=[], sfx_events=[], profanity_masked=0,
+        clip_id="clip_01",
+        video="clip_01.mp4",
+        source="x.mp4",
+        segments=[Segment(start_ms=0, end_ms=30_000)],
+        duration_ms=30_000,
+        title=title,
+        hook_text=None,
+        options=resolve_options(RenderOptions()),
+        caption_words=0,
+        emphasis_words=[],
+        sfx_events=[],
+        profanity_masked=0,
         loudness=LoudnessReport(integrated_lufs=-14, true_peak_db=-1.5, lra=3),
-        width=1080, height=1920, render_wall_ms=1,
+        width=1080,
+        height=1920,
+        render_wall_ms=1,
     )
 
 
@@ -77,15 +100,27 @@ def test_publish_metadata_strips_characters_youtube_rejects():
 
 
 def test_publish_is_a_dry_run_by_default(tmp_path: Path):
-    (plan,) = plan_publish([_sidecar()], tmp_path, tmp_path / "pub", ["youtube-shorts"], "private", [])
+    (plan,) = plan_publish(
+        [_sidecar()], tmp_path, tmp_path / "pub", ["youtube-shorts"], "private", []
+    )
     assert "--upload" not in plan.command and "--yes" not in plan.command
     assert plan.command[plan.command.index("--mode") + 1] == "same-format"
     assert (tmp_path / "pub" / "clip_01" / "metadata.json").is_file()
 
 
 def test_live_publish_needs_explicit_yes_to_send(tmp_path: Path):
-    (preview,) = plan_publish([_sidecar()], tmp_path, tmp_path / "p", ["youtube-shorts"], "private", [], live=True)
+    (preview,) = plan_publish(
+        [_sidecar()], tmp_path, tmp_path / "p", ["youtube-shorts"], "private", [], live=True
+    )
     assert "--upload" in preview.command and "--yes" not in preview.command
-    (send,) = plan_publish([_sidecar()], tmp_path, tmp_path / "p", ["youtube-shorts"], "private", [],
-                           live=True, confirmed=True)
+    (send,) = plan_publish(
+        [_sidecar()],
+        tmp_path,
+        tmp_path / "p",
+        ["youtube-shorts"],
+        "private",
+        [],
+        live=True,
+        confirmed=True,
+    )
     assert "--yes" in send.command

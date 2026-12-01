@@ -240,7 +240,9 @@ class TestLlmCallFailureDegradesGracefully:
                 return _fake_completion("not valid json")
             # chunk 2 (contains atom 1) succeeds.
             return _fake_completion(
-                json.dumps({"proposals": [{"atom_start": 1, "atom_end": 1, "hint": "second chunk"}]})
+                json.dumps(
+                    {"proposals": [{"atom_start": 1, "atom_end": 1, "hint": "second chunk"}]}
+                )
             )
 
         _patch_client(monkeypatch, fake_create)

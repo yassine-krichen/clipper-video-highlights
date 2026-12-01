@@ -159,7 +159,12 @@ def merge_short_atoms(atoms: list[Atom]) -> list[Atom]:
                 changed = True
                 continue
 
-            if is_short and not has_next and merged and _pause_between(merged[-1], atom) < _PAUSE_SPLIT_MS:
+            if (
+                is_short
+                and not has_next
+                and merged
+                and _pause_between(merged[-1], atom) < _PAUSE_SPLIT_MS
+            ):
                 # last atom overall is short with nothing to merge forward
                 # into: merge it backward into the previous (already
                 # finalized) atom instead -- unless a >=700ms pause

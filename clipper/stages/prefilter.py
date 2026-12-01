@@ -50,7 +50,9 @@ def _compute_pre_score(candidate: Candidate, atoms_by_id: dict[int, Atom], cfg: 
     llm_pass_term = 0.40 * (1 if "llm_pass" in candidate.generators else 0)
     duration_term = 0.20 * _duration_fit(candidate.end_ms - candidate.start_ms, cfg)
     n_generators_term = 0.15 * min(1, len(candidate.generators) / 3)
-    silence_ratio = compute_timing_silence_ratio(candidate.atom_start, candidate.atom_end, atoms_by_id)
+    silence_ratio = compute_timing_silence_ratio(
+        candidate.atom_start, candidate.atom_end, atoms_by_id
+    )
     silence_term = 0.15 * (1 - silence_ratio)
     lexical_term = 0.10 * _lexical_hit(candidate)
 

@@ -44,12 +44,87 @@ _FONT_FILES = {
     "Segoe UI Black": ("seguibl.ttf",),
 }
 _FALLBACK_FONT_FILES = ("arialbd.ttf", "DejaVuSans-Bold.ttf")
-_FONT_DIRS = (Path("C:/Windows/Fonts"), Path("/usr/share/fonts/truetype/dejavu"), Path("/Library/Fonts"))
+_FONT_DIRS = (
+    Path("C:/Windows/Fonts"),
+    Path("/usr/share/fonts/truetype/dejavu"),
+    Path("/Library/Fonts"),
+)
 _MIN_EMPHASIS_LIFT_DB = 3.0
 _MAX_WORD_MS = 1200
 # loud function words are not emphasis; a push on "that" looks random.
 _STOPWORDS = frozenset(
-    ["the", "and", "that", "this", "there", "then", "than", "they", "them", "their", "what", "when", "where", "which", "with", "would", "could", "should", "have", "has", "had", "been", "being", "from", "into", "about", "after", "before", "because", "just", "like", "really", "very", "you", "your", "yours", "our", "ours", "its", "it's", "i'm", "you're", "we're", "they're", "don't", "can't", "was", "were", "are", "is", "not", "but", "for", "all", "any", "some", "out", "over", "also", "only", "even", "still", "going", "gonna", "know", "think", "yeah", "okay", "well", "right"]
+    [
+        "the",
+        "and",
+        "that",
+        "this",
+        "there",
+        "then",
+        "than",
+        "they",
+        "them",
+        "their",
+        "what",
+        "when",
+        "where",
+        "which",
+        "with",
+        "would",
+        "could",
+        "should",
+        "have",
+        "has",
+        "had",
+        "been",
+        "being",
+        "from",
+        "into",
+        "about",
+        "after",
+        "before",
+        "because",
+        "just",
+        "like",
+        "really",
+        "very",
+        "you",
+        "your",
+        "yours",
+        "our",
+        "ours",
+        "its",
+        "it's",
+        "i'm",
+        "you're",
+        "we're",
+        "they're",
+        "don't",
+        "can't",
+        "was",
+        "were",
+        "are",
+        "is",
+        "not",
+        "but",
+        "for",
+        "all",
+        "any",
+        "some",
+        "out",
+        "over",
+        "also",
+        "only",
+        "even",
+        "still",
+        "going",
+        "gonna",
+        "know",
+        "think",
+        "yeah",
+        "okay",
+        "well",
+        "right",
+    ]
 )
 _TRUE_PEAK_LIMIT_DB = -1.0
 
@@ -93,7 +168,13 @@ class RenderSidecar(BaseModel):
 
 def _run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(
-        cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+        cmd,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
     )
     if result.returncode != 0:
         tail = "\n".join(result.stderr.strip().splitlines()[-12:])
@@ -118,9 +199,28 @@ def detect_letterbox(source: Path, video: SourceVideo, segments: list[Segment]) 
     probe_s = min(6.0, (seg.end_ms - seg.start_ms) / 1000)
     start_s = seg.start_ms / 1000 + max(0.0, ((seg.end_ms - seg.start_ms) / 1000 - probe_s) / 2)
     result = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{start_s:.3f}", "-t", f"{probe_s:.3f}",
-         "-i", str(source), "-vf", "cropdetect=limit=24:round=2:reset=0", "-an", "-f", "null", "-"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-nostats",
+            "-ss",
+            f"{start_s:.3f}",
+            "-t",
+            f"{probe_s:.3f}",
+            "-i",
+            str(source),
+            "-vf",
+            "cropdetect=limit=24:round=2:reset=0",
+            "-an",
+            "-f",
+            "null",
+            "-",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
     )
     found = re.findall(r"crop=(\d+):(\d+):(\d+):(\d+)", result.stderr)
     if not found:
@@ -141,12 +241,19 @@ def _segment_inputs(source: Path, segments: list[Segment]) -> list[str]:
     # the previous keyframe and discards), and fast on long sources.
     args: list[str] = []
     for seg in segments:
-        args += ["-ss", f"{seg.start_ms / 1000:.3f}", "-t", f"{(seg.end_ms - seg.start_ms) / 1000:.3f}"]
+        args += [
+            "-ss",
+            f"{seg.start_ms / 1000:.3f}",
+            "-t",
+            f"{(seg.end_ms - seg.start_ms) / 1000:.3f}",
+        ]
         args += ["-i", str(source)]
     return args
 
 
-def _extract_speech(source: Path, segments: list[Segment], transitions: bool, out_wav: Path, total_ms: int) -> None:
+def _extract_speech(
+    source: Path, segments: list[Segment], transitions: bool, out_wav: Path, total_ms: int
+) -> None:
     n = len(segments)
     parts = [
         f"[{i}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
@@ -165,13 +272,29 @@ def _extract_speech(source: Path, segments: list[Segment], transitions: bool, ou
     fade_out_start = max(0.0, total_ms / 1000 - 0.12)
     parts.append(f"[{label}]afade=t=in:d=0.03,afade=t=out:st={fade_out_start:.3f}:d=0.12[aout]")
     _run(
-        ["ffmpeg", "-hide_banner", "-y", *_segment_inputs(source, segments),
-         "-filter_complex", ";".join(parts), "-map", "[aout]",
-         "-t", f"{total_ms / 1000:.3f}", "-c:a", "pcm_s16le", "-ar", "48000", str(out_wav)]
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-y",
+            *_segment_inputs(source, segments),
+            "-filter_complex",
+            ";".join(parts),
+            "-map",
+            "[aout]",
+            "-t",
+            f"{total_ms / 1000:.3f}",
+            "-c:a",
+            "pcm_s16le",
+            "-ar",
+            "48000",
+            str(out_wav),
+        ]
     )
 
 
-def to_output_words(words: list[Word], segments: list[Segment], transitions: bool) -> list[CaptionWord]:
+def to_output_words(
+    words: list[Word], segments: list[Segment], transitions: bool
+) -> list[CaptionWord]:
     """source-time words -> output-time words. a word belongs to the segment
     that contains its midpoint; words outside every segment are dropped."""
     durations = [s.end_ms - s.start_ms for s in segments]
@@ -257,8 +380,20 @@ def measure_loudness(path: Path, audio_filter: str | None = None) -> LoudnessRep
     `audio_filter`."""
     chain = f"{audio_filter},ebur128=peak=true" if audio_filter else "ebur128=peak=true"
     result = _run(
-        ["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0",
-         "-af", chain, "-f", "null", "-"]
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-nostats",
+            "-i",
+            str(path),
+            "-map",
+            "0:a:0",
+            "-af",
+            chain,
+            "-f",
+            "null",
+            "-",
+        ]
     )
     summary = result.stderr[result.stderr.rfind("Summary:") :]
     i_match = re.search(r"I:\s+(-?[\d.]+|-inf) LUFS", summary)
@@ -319,7 +454,9 @@ def render_clip(
     """render one clip to `out_dir/<clip.id>.mp4` and write its sidecar json."""
     wall_start = time.monotonic()
     out_dir.mkdir(parents=True, exist_ok=True)
-    video_src = detect_letterbox(source, source_video_from_probe(probe_media(source)), clip.segments)
+    video_src = detect_letterbox(
+        source, source_video_from_probe(probe_media(source)), clip.segments
+    )
     durations = [s.end_ms - s.start_ms for s in clip.segments]
     multi = len(clip.segments) > 1
     transitions = opts.transitions and multi
@@ -339,25 +476,49 @@ def render_clip(
         words = to_output_words(clip.words, clip.segments, transitions)
         caption_words, profane = apply_profanity(words, opts.profanity)
         word_db = sfx_mod.word_rms_db(mono, [(w.start_ms, w.end_ms) for w in words])
-        emphasis = pick_emphasis(words, word_db, opts, total_ms) if (opts.zoom or opts.sfx_pops) else []
+        emphasis = (
+            pick_emphasis(words, word_db, opts, total_ms) if (opts.zoom or opts.sfx_pops) else []
+        )
         bleeps = profane if opts.profanity == "bleep" else []
         events = plan_sfx(opts, emphasis, cut_times, bleeps, riser)
 
         music = None
         if opts.music_path:
             music_wav = work / "music.wav"
-            _run(["ffmpeg", "-hide_banner", "-y", "-i", opts.music_path, "-vn", "-ac", "2",
-                  "-ar", "48000", "-c:a", "pcm_s16le", "-t", f"{total_ms / 1000 + 1:.3f}", str(music_wav)])
+            _run(
+                [
+                    "ffmpeg",
+                    "-hide_banner",
+                    "-y",
+                    "-i",
+                    opts.music_path,
+                    "-vn",
+                    "-ac",
+                    "2",
+                    "-ar",
+                    "48000",
+                    "-c:a",
+                    "pcm_s16le",
+                    "-t",
+                    f"{total_ms / 1000 + 1:.3f}",
+                    str(music_wav),
+                ]
+            )
             music = sfx_mod.loop_to(sfx_mod.read_wav(music_wav), len(speech))
         bus = sfx_mod.render_sfx_bus(events, total_ms) if events else None
         mixed = sfx_mod.mix(
-            speech, bus, music, music_db=opts.music_db,
+            speech,
+            bus,
+            music,
+            music_db=opts.music_db,
             mute_spans_ms=[(w.start_ms, w.end_ms) for w in bleeps],
         )
         mix_wav = work / "mix.wav"
         sfx_mod.write_wav(mix_wav, mixed)
 
-        hook_text = wrap_hook(clip.title, opts.hook_uppercase) if opts.hook_card and clip.title else None
+        hook_text = (
+            wrap_hook(clip.title, opts.hook_uppercase) if opts.hook_card and clip.title else None
+        )
         ass_name = None
         if opts.captions or hook_text:
             layout = caption_layout(video_src, opts.reframe)
@@ -376,12 +537,41 @@ def render_clip(
         graph += f";[{audio_index}:a]{loudness_filter(mix_wav, opts)},aresample=48000[aout]"
         tmp_out = work / "out.mp4"
         _run(
-            ["ffmpeg", "-hide_banner", "-y", *_segment_inputs(source, clip.segments),
-             "-i", str(mix_wav), "-filter_complex", graph, "-map", "[vout]", "-map", "[aout]",
-             "-t", f"{total_ms / 1000:.3f}",
-             "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-profile:v", "high",
-             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
-             "-movflags", "+faststart", str(tmp_out)],
+            [
+                "ffmpeg",
+                "-hide_banner",
+                "-y",
+                *_segment_inputs(source, clip.segments),
+                "-i",
+                str(mix_wav),
+                "-filter_complex",
+                graph,
+                "-map",
+                "[vout]",
+                "-map",
+                "[aout]",
+                "-t",
+                f"{total_ms / 1000:.3f}",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "fast",
+                "-crf",
+                "20",
+                "-profile:v",
+                "high",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "160k",
+                "-ar",
+                "48000",
+                "-movflags",
+                "+faststart",
+                str(tmp_out),
+            ],
             cwd=work,
         )
         loudness = measure_loudness(tmp_out)
@@ -390,9 +580,28 @@ def render_clip(
             # target; pull the whole track down by the overshoot and re-check.
             fixed = work / "out_tp.mp4"
             cut_db = loudness.true_peak_db - opts.true_peak_db
-            _run(["ffmpeg", "-hide_banner", "-y", "-i", str(tmp_out), "-c:v", "copy",
-                  "-af", f"volume=-{cut_db:.2f}dB", "-c:a", "aac", "-b:a", "160k",
-                  "-ar", "48000", "-movflags", "+faststart", str(fixed)])
+            _run(
+                [
+                    "ffmpeg",
+                    "-hide_banner",
+                    "-y",
+                    "-i",
+                    str(tmp_out),
+                    "-c:v",
+                    "copy",
+                    "-af",
+                    f"volume=-{cut_db:.2f}dB",
+                    "-c:a",
+                    "aac",
+                    "-b:a",
+                    "160k",
+                    "-ar",
+                    "48000",
+                    "-movflags",
+                    "+faststart",
+                    str(fixed),
+                ]
+            )
             tmp_out = fixed
             loudness = measure_loudness(tmp_out)
         shutil.move(str(tmp_out), out_path)
@@ -423,8 +632,23 @@ def speech_rms_profile(path: Path, window_ms: int = 100) -> np.ndarray:
     """rms (db) per window of a rendered file's audio, for envelope checks."""
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / "a.wav"
-        _run(["ffmpeg", "-hide_banner", "-y", "-i", str(path), "-vn", "-ac", "1", "-ar", "48000",
-              "-c:a", "pcm_s16le", str(wav)])
+        _run(
+            [
+                "ffmpeg",
+                "-hide_banner",
+                "-y",
+                "-i",
+                str(path),
+                "-vn",
+                "-ac",
+                "1",
+                "-ar",
+                "48000",
+                "-c:a",
+                "pcm_s16le",
+                str(wav),
+            ]
+        )
         mono = sfx_mod.read_wav(wav)[:, 0]
     n = sfx_mod.SAMPLE_RATE * window_ms // 1000
     blocks = len(mono) // n

@@ -64,7 +64,9 @@ def run_pipeline(video: Path, run_dir: Path, cfg: Config, stop_after: str | None
     for name in STAGE_ORDER:
         if name == "select":
             record_stat(run_dir, "totals", "total_cost_usd", total_llm_cost_usd(run_dir))
-            record_stat(run_dir, "totals", "total_wall_ms", round((time.monotonic() - wall_start) * 1000))
+            record_stat(
+                run_dir, "totals", "total_wall_ms", round((time.monotonic() - wall_start) * 1000)
+            )
         append_event(run_dir, "pipeline", "stage_started", {"stage": name})
         run_stage(name, run_dir, cfg, video)
         if name == stop_after:

@@ -165,7 +165,7 @@ uv run clipper publish runs/<id>                 # dry run hand-off to multi-pla
 
 Or `task go -- ...`, `task recommend -- ...`, `task rank -- ...`, `task render -- ...`, `task publish -- ...`.
 
-**A first run ends with rendered clips:** `--until` defaults to `render`, so `clipper go` discovers, ranks, writes the report and renders the top `--clips` as 9:16 mp4s in `runs/<id>/clips/`. Pass `--until pick` to stop at the ranked report and render only what you tick. Rendered clips of someone else's footage are still reuse, not commentary: captions and a hook line do not make them a new work. See the policy note in the live clipper's `docs/POLICY.md`.
+**A first run ends with rendered clips:** `--until` defaults to `render`, so `clipper go` discovers, ranks, writes the report and renders the top `--clips` as 9:16 mp4s in `runs/<id>/clips/`. Pass `--until pick` to stop at the ranked report and render only what you tick. Rendered clips of someone else's footage are still reuse, not commentary: captions and a hook line do not make them a new work. See the policy note in the live clipper's `docs/POLICY.md`; that project also has the commentary tooling (notes with prompts, and a command that mixes your own recorded voice-over over a clip).
 
 `--until` picks how far to go: `discover` (clip list only), `pick` (ranked list + report, no transformation), `render` (vertical mp4s, the default), `publish` (prepare the upload). `report.html` opens straight from disk: ranked rows with a preview, the 0-100 score with its parts, the judge's seven dimensions, the reason, the hook line, risk flags, and checkboxes that build the `clipper render` command for exactly the clips you tick.
 

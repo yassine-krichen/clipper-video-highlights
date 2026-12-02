@@ -1,9 +1,10 @@
-# Status and open work (updated 2026-12-01)
+# Status and open work (updated 2026-12-02)
 
 ## Where it stands
 
-- Discovery pipeline, rendering (9:16, captions, hook line, sound effects), `clipper go`,
-  ranking, `report.html` and a dry-run publish hand-off work from the CLI.
+- Discovery pipeline, rendering (9:16, captions, hook line, sound effects; `--reframe top`
+  for a reaction layout), `clipper go` (renders the top clips by default), ranking,
+  `report.html` and a dry-run publish hand-off work from the CLI.
 - Run on five real videos of 27-60 minutes (table in the README). Comedy and
   stranger-interaction content gave the best clips. The verdicts are an informal read of
   transcripts and contact sheets.
@@ -25,9 +26,13 @@
 5. **Loudness**: one real render came out at -15.5 LUFS with -0.2 dBTP, outside the target.
 
 Done since the last update: `clipper go` now renders by default (`--until render`; `--until
-pick` stops at the ranked report).
+pick` stops at the ranked report), and `--reframe top` puts the picture in the upper half with
+a plain lower area (used by the live clipper's commentary reaction layout).
 
 ## Policy
 
 The footage belongs to its creator. Nothing is uploaded unless `--live --yes` is passed; get
-permission or add real commentary before posting anyone's content.
+permission and add real commentary before posting anyone's content. Rendering (captions, a
+hook line) is not commentary. The live clipper has the commentary tooling (notes plus a
+command that mixes your own recorded voice-over); see its `docs/POLICY.md`, which also says
+why no voice-over is generated.

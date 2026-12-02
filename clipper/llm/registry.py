@@ -41,9 +41,19 @@ _MODEL_ALIASES: dict[str, str] = {
 # sent as freellmapi's `X-Fallback-Models` header: the pinned model's whole key
 # pool is tried first, then each fallback in order. an alias without an entry
 # gets no header, so it stays a strict pin (the proxy's default).
+#
+# llama-3.3-70b (groq) is the last entry of every list that has gemini first: gemini has been
+# the flaky family on the proxy (2026-12-02, reported by a second developer), llama the one
+# that kept answering. text calls only: it cannot read images.
 _DEFAULT_FALLBACKS: dict[str, tuple[str, ...]] = {
+    "gemini-flash": ("llama-3.3-70b",),
     "gemma-31b": ("gpt-oss-120b", "llama-3.3-70b"),
-    "gemini-3-flash": ("gemini-2.5-flash", "gemini-3.5-flash", "nemotron-3-super-120b"),
+    "gemini-3-flash": (
+        "gemini-2.5-flash",
+        "gemini-3.5-flash",
+        "nemotron-3-super-120b",
+        "llama-3.3-70b",
+    ),
 }
 
 

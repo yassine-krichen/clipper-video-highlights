@@ -902,3 +902,13 @@ reviewed at each phase boundary (spec section 15).
   pinned, as before. `GroqTranscriber(model=...)` lets the live clipper send `whisper-1`, which
   the proxy routes over every configured whisper deployment (checked live: it answered from groq
   whisper-large-v3-turbo); the default stays the pinned groq id.
+
+- **2026-12-02: review feedback from a second developer.** `.gitignore`: `media/` matched
+  `clipper/media/` as well as the top-level download folder, so any new file in that package was
+  silently ignored (the three tracked files were unaffected). Now `/media/` and `/runs/`.
+  Gemini was reported flaky on the proxy and groq's llama the reliable one, so `gemini-flash` gets
+  `llama-3.3-70b` as a fallback (it was a strict pin) and `llama-3.3-70b` is appended to the
+  `gemini-3-flash` list. Not measured: a fallback model answers the same prompt, and the judge
+  falls back to a flat score if its JSON does not validate, so a worse answer degrades quality
+  rather than breaking a run. Also noted: `clipper go` stops at `pick` by default, so a first run
+  produces no rendered clips unless `--until render` is passed.

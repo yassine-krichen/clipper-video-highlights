@@ -29,5 +29,9 @@ class TestDefaultFallbackModels:
         assert resolve_model_alias("gemma-31b") == "gemma-4-31b-it"
         assert default_fallback_models("gemma-31b") == ("gpt-oss-120b", "llama-3.3-70b")
 
+    def test_gemini_aliases_end_with_the_llama_fallback(self) -> None:
+        assert default_fallback_models("gemini-flash") == ("llama-3.3-70b",)
+        assert default_fallback_models("gemini-3-flash")[-1] == "llama-3.3-70b"
+
     def test_alias_without_fallbacks_stays_a_strict_pin(self) -> None:
-        assert default_fallback_models("gemini-flash") == ()
+        assert default_fallback_models("groq-llama") == ()

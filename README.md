@@ -164,6 +164,8 @@ uv run clipper publish runs/<id>                 # dry run hand-off to multi-pla
 
 Or `task go -- ...`, `task recommend -- ...`, `task rank -- ...`, `task render -- ...`, `task publish -- ...`.
 
+**Nothing is rendered by default:** the default stops at `pick`, so a first run gives a ranked list and a report with plain cuts. Pass `--until render` for vertical clips. Rendered clips of someone else's footage are still reuse, not commentary; see the policy note in the live clipper's `docs/POLICY.md`.
+
 `--until` picks how far to go: `discover` (clip list only), `pick` (ranked list + report, no transformation, the default), `render` (vertical mp4s), `publish` (prepare the upload). `report.html` opens straight from disk: ranked rows with a preview, the 0-100 score with its parts, the judge's seven dimensions, the reason, the hook line, risk flags, and checkboxes that build the `clipper render` command for exactly the clips you tick.
 
 | Option | Flag | Default | Recommended | Why |
@@ -203,7 +205,7 @@ Resolved per run from `config.yaml`, all keys optional:
 | `platform` | `shorts` | `shorts \| tiktok \| reels \| generic` |
 | `allow_multi_segment` | `false` | Enables cut-and-concat multi-segment clips (phase 3) |
 | `transcriber` | `groq` | `groq \| faster_whisper` |
-| `llm_generator` / `llm_judge` | `gemini-flash` | Model alias, resolved via `clipper/llm/registry.py`; some aliases also send fallback models to the proxy (`X-Fallback-Models`) |
+| `llm_generator` / `llm_judge` | `gemini-flash` | Model alias, resolved via `clipper/llm/registry.py`; some aliases also send fallback models to the proxy (`X-Fallback-Models`); the gemini aliases end with `llama-3.3-70b` |
 | `embedder` | `local` | `local \| api` |
 | `render` / `captions` / `reframe` | `false` / `false` / `none` | Spec placeholders, not read; use `render_options` |
 | `render_options` | `{style: clean}` | Any `clipper render` setting (`style`, `reframe`, `captions`, `hook_card`, `sfx`, `zoom`, `transitions`, `profanity`, `music_path`, `target_lufs`, ...); cli flags win |

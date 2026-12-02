@@ -1,9 +1,10 @@
 .env
-runs/
+/runs/
 __pycache__/
 *.pyc
 .venv/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
-media/
+# anchored: an unanchored media/ also matched the clipper/media/ package
+/media/

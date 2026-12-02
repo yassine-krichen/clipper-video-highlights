@@ -2,6 +2,7 @@ from pathlib import Path
 
 from clipper.render.captions import FRAME_H, SAFE_BOTTOM, SAFE_TOP
 from clipper.render.layout import (
+    TOP_PICTURE_Y,
     TRANSITION_MS,
     SourceVideo,
     build_video_graph,
@@ -41,6 +42,22 @@ def test_letterboxed_layout_puts_captions_under_the_picture_and_hook_above():
 def test_full_bleed_layout_respects_bottom_safe_zone():
     for layout in (caption_layout(VERTICAL, "blur"), caption_layout(LANDSCAPE, "crop")):
         assert layout.caption_margin_v >= SAFE_BOTTOM
+
+
+def test_top_layout_keeps_text_in_and_above_the_picture_and_leaves_the_rest_plain():
+    layout = caption_layout(LANDSCAPE, "top")
+    picture_bottom = TOP_PICTURE_Y + 608
+    baseline = FRAME_H - layout.caption_margin_v
+    assert TOP_PICTURE_Y < baseline < picture_bottom
+    assert SAFE_TOP < layout.hook_center_y < TOP_PICTURE_Y
+    graph = build_video_graph(
+        LANDSCAPE, [10_000], resolve_options(RenderOptions(reframe="top")), [], None
+    )
+    assert f"pad=1080:1920:(ow-iw)/2:{TOP_PICTURE_Y}" in graph and "boxblur" not in graph
+    # a vertical source has nothing to put on top of: it is cover-cropped as before
+    assert "pad=" not in build_video_graph(
+        VERTICAL, [10_000], resolve_options(RenderOptions(reframe="top")), [], None
+    )
 
 
 def test_graph_uses_blur_fill_for_landscape_and_cover_for_vertical():

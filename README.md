@@ -144,7 +144,7 @@ uv run clipper eval tests/fixtures/golden/ --config configs/podcast.yaml
 
 `tests/fixtures/golden/sample_3min/` holds a synthetic annotation used only as an eval smoke test; real golden entries need a human annotator (spec section 11.1).
 
-Tests: `uv run python -m pytest -m "not slow"` is the fast suite (354 tests); `uv run ruff check .` and `uv run ruff format .` for lint and format. The unmarked run adds real local whisper inference and a full pipeline run on the fixture (a few minutes on CPU).
+Tests: `uv run python -m pytest -m "not slow"` is the fast suite (356 tests); `uv run ruff check .` and `uv run ruff format .` for lint and format. The unmarked run adds real local whisper inference and a full pipeline run on the fixture (a few minutes on CPU).
 
 Known limits: the proxy sometimes returns segments without word timestamps, so clip edges can then only be as precise as segment edges (see `DECISIONS.md`); the proxy's free upstream models churn, and a stale alias shows up as `judge_fallback_used` events in `log.jsonl` and flat 38.0 scores.
 
@@ -183,7 +183,7 @@ Or `task go -- ...`, `task recommend -- ...`, `task rank -- ...`, `task render -
 | Privacy | `--privacy` | `private` | `private` | check in Studio first |
 | Publish mode | `--live`, `--yes` | dry run | dry run | a real upload needs both flags and YouTube consent |
 
-`clipper render` also takes `--reframe blur|crop`, `--hook/--no-hook`, `--zoom/--no-zoom`, `--transitions/--no-transitions`, `--profanity off|mask|bleep`, `--music FILE` (your own bed; nothing is bundled), `--riser`, `--clips N` and `--out DIR`.
+`clipper render` also takes `--reframe blur|crop|top` (`top`: the picture in the upper part and a plain dark lower area for a facecam or reaction), `--hook/--no-hook`, `--zoom/--no-zoom`, `--transitions/--no-transitions`, `--profanity off|mask|bleep`, `--music FILE` (your own bed; nothing is bundled), `--riser`, `--clips N` and `--out DIR`.
 
 What a render does (`clipper/render/`, ffmpeg + numpy only): frame-accurate cut; 1080x1920 with a blurred fill behind 16:9 footage (baked-in letterbox bars are detected and cropped) or a cover crop for vertical footage; word-level karaoke captions rendered by libass inside the TikTok/Shorts safe zones; a 1.6 s hook line from the judge's title; a slow push plus short pushes on emphasised words; crossfades between segments; synthesized whoosh/pop/riser effects ducked under speech; loudness to -14 LUFS with true peak at or below -1 dBTP, re-measured with `ebur128` and written to the sidecar `clips/<id>.json`.
 

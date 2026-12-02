@@ -16,6 +16,11 @@ _VERTICAL_MAX_RATIO = 0.7  # w/h at or below this is treated as already vertical
 _CAPTION_GAP_PX = 190  # caption baseline sits this far below a letterboxed video
 _PUSH_ATTACK_S = 0.12
 _PUSH_RELEASE_S = 1.1
+# reframe "top": the picture starts here, under a band for the hook line; everything below it
+# is a plain dark area (about 900 px for 16:9) where a facecam or reaction can go later
+TOP_PICTURE_Y = 400
+TOP_BACKGROUND = "0x101010"
+_TOP_CAPTION_INSET_PX = 40  # captions sit inside the picture's bottom edge, off the clean area
 
 
 @dataclass(frozen=True)
@@ -63,6 +68,12 @@ def caption_layout(source: SourceVideo, reframe: str) -> CaptionLayout:
     the band above it. full-bleed video: captions in the lower third."""
     if source.is_vertical or reframe == "crop":
         return CaptionLayout(caption_margin_v=470, hook_center_y=400)
+    if reframe == "top":
+        bottom = TOP_PICTURE_Y + _top_picture_height(source)
+        return CaptionLayout(
+            caption_margin_v=FRAME_H - (bottom - _TOP_CAPTION_INSET_PX),
+            hook_center_y=(SAFE_TOP + TOP_PICTURE_Y) // 2 + 10,
+        )
     fg_h = min(FRAME_H, round(FRAME_W * source.height / source.width))
     top = (FRAME_H - fg_h) // 2
     baseline = min(top + fg_h + _CAPTION_GAP_PX, FRAME_H - SAFE_BOTTOM - 60)
@@ -70,7 +81,20 @@ def caption_layout(source: SourceVideo, reframe: str) -> CaptionLayout:
     return CaptionLayout(caption_margin_v=FRAME_H - baseline, hook_center_y=hook_y)
 
 
+def _top_picture_height(source: SourceVideo) -> int:
+    """the picture's height in the top layout: full width, at most half the frame tall."""
+    return min(FRAME_H // 2, round(FRAME_W * source.height / source.width / 2) * 2)
+
+
 def _reframe_chain(source: SourceVideo, reframe: str, label_in: str, label_out: str) -> str:
+    if reframe == "top" and not source.is_vertical:
+        box_h = FRAME_H // 2
+        return (
+            f"[{label_in}]scale={FRAME_W}:{box_h}:force_original_aspect_ratio=decrease:force_divisible_by=2:"
+            f"flags=lanczos,setsar=1,"
+            f"pad={FRAME_W}:{FRAME_H}:(ow-iw)/2:{TOP_PICTURE_Y}:color={TOP_BACKGROUND}"
+            f"[{label_out}]"
+        )
     cover = (
         f"scale={FRAME_W}:{FRAME_H}:force_original_aspect_ratio=increase:flags=lanczos,"
         f"crop={FRAME_W}:{FRAME_H},setsar=1"

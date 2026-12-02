@@ -5,6 +5,7 @@ import json
 import subprocess
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from clipper.render.options import RenderOptions
@@ -106,6 +107,27 @@ def test_already_vertical_source_renders_to_full_frame_1080x1920(tmp_path: Path)
     )
     assert (v["width"], v["height"]) == (1080, 1920)
     assert sidecar.duration_ms > 0
+
+
+def test_top_reframe_leaves_a_plain_lower_area(run_dir: Path, tmp_path: Path):
+    render_run(
+        run_dir,
+        RenderOptions(style="none", reframe="top"),
+        clip_ids=["clip_01"],
+        out_dir=tmp_path,
+    )
+    gray = subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-ss", "2", "-i", str(tmp_path / "clip_01.mp4"),
+            "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-",
+        ],
+        capture_output=True,
+        check=True,
+    ).stdout  # fmt: skip
+    frame = np.frombuffer(gray, dtype=np.uint8).reshape(1920, 1080)
+    lower = frame[1100:1900]
+    assert lower.std() < 2 and lower.mean() < 30  # plain dark area, no blur fill
+    assert frame[450:950].std() > 10  # the picture is in the upper part
 
 
 def test_render_by_count_fills_from_the_pool_after_selected_clips(run_dir: Path, tmp_path: Path):

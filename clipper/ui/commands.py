@@ -119,7 +119,10 @@ def render_cmd(
         int | None, typer.Option(min=1, help="render the top n (selected first, then best of pool)")
     ] = None,
     style: Annotated[str | None, typer.Option(help="clean | punchy | none")] = None,
-    reframe: Annotated[str | None, typer.Option(help="blur (fill) | crop (center)")] = None,
+    reframe: Annotated[
+        str | None,
+        typer.Option(help="blur (fill) | crop (center) | top (picture on top, plain lower area)"),
+    ] = None,
     captions: Annotated[bool | None, typer.Option("--captions/--no-captions")] = None,
     hook: Annotated[bool | None, typer.Option("--hook/--no-hook", help="hook title card")] = None,
     sfx: Annotated[bool | None, typer.Option("--sfx/--no-sfx")] = None,
@@ -134,7 +137,7 @@ def render_cmd(
 ) -> None:
     """render clips to vertical 1080x1920 mp4 + sidecar json. never re-runs discovery."""
     _check_choice(style, ("clean", "punchy", "none"), "--style")
-    _check_choice(reframe, ("blur", "crop"), "--reframe")
+    _check_choice(reframe, ("blur", "crop", "top"), "--reframe")
     _check_choice(profanity, ("off", "mask", "bleep"), "--profanity")
     options = _render_options(
         run_dir,

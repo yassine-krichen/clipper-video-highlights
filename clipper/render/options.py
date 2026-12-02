@@ -13,7 +13,8 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Style = Literal["clean", "punchy", "none"]
-ReframeMode = Literal["blur", "crop"]
+# top: the picture in the upper part, the rest left plain for a facecam or reaction added later
+ReframeMode = Literal["blur", "crop", "top"]
 ProfanityMode = Literal["off", "mask", "bleep"]
 
 STYLES: tuple[str, ...] = ("clean", "punchy", "none")

@@ -925,3 +925,11 @@ reviewed at each phase boundary (spec section 15).
   Also: ruff 0.16 formats python blocks inside markdown, and `ruff format --check .` failed on
   the spec's hand-aligned schema sketch; `clipper-spec.md` is now excluded in `pyproject.toml`
   rather than re-wrapped.
+
+- **2026-12-02: `--reframe top`, a reaction layout.** For commentary clips (the live clipper's
+  `commentary --layout reaction`) the picture goes full width into the upper half (top at
+  y=400, under a band for the hook line), captions sit inside the picture's bottom edge, and the
+  rest of the 9:16 frame is plain dark (#101010, about 900 px for 16:9) where a facecam or a
+  reaction can be put later. No face tracking and no compositing of a second video: that stays
+  in the user's editor. A vertical source has nothing to put on top of and is cover-cropped as
+  before. Tested by rendering the fixture and reading a frame: the lower area is flat.

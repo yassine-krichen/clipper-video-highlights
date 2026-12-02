@@ -5,6 +5,7 @@ from clipper.config import Config, RankingWeights
 from clipper.render.options import RenderOptions, resolve_options
 from clipper.ui.ranking import composite_score, length_fit, rank_run, render_rank_table
 from clipper.ui.recommend import (
+    STAGES,
     estimate,
     option_rows,
     recommended_clip_count,
@@ -106,6 +107,12 @@ def test_option_rows_show_default_and_recommended_for_every_option():
     ):
         assert needed in names
     assert all(r.default and r.recommended and r.reason for r in rows)
+
+
+def test_go_defaults_to_rendering_and_keeps_the_earlier_stops():
+    (until,) = [r for r in option_rows(30 * 60_000, ["podcast"]) if r.name == "run until"]
+    assert (until.default, until.recommended) == ("render", "render")
+    assert {"discover", "pick", "render", "publish"} == set(STAGES)
 
 
 def test_estimate_skips_render_time_when_stopping_at_pick():

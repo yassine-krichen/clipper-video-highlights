@@ -33,7 +33,10 @@ def go_cmd(
     source: Annotated[
         str, typer.Argument(help="video file, http(s) url (yt-dlp), or an existing run dir")
     ],
-    until: Annotated[str | None, typer.Option(help="discover | pick | render | publish")] = None,
+    until: Annotated[
+        str | None,
+        typer.Option(help="discover | pick | render | publish (default render)"),
+    ] = None,
     profile: Annotated[str | None, typer.Option(help="configs/<profile>.yaml")] = None,
     clips: Annotated[int | None, typer.Option(min=1, max=20, help="number of clips")] = None,
     min_len: Annotated[int | None, typer.Option(help="min clip length, seconds")] = None,
@@ -53,8 +56,9 @@ def go_cmd(
         bool, typer.Option(help="ask nothing; unset options take the recommended value")
     ] = False,
 ) -> None:
-    """guided run: pick options (recommended values shown), then discover, rank,
-    render and/or prepare publishing."""
+    """guided run: pick options (recommended values shown), then discover, rank and
+    render the top clips (--until pick stops at the ranked report; publish also
+    prepares the upload, dry run unless --live --yes)."""
     _check_choice(until, STAGES, "--until")
     _check_choice(style, ("clean", "punchy", "none"), "--style")
     _check_choice(privacy, PRIVACIES, "--privacy")

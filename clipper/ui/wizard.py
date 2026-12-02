@@ -285,6 +285,9 @@ def go(source_arg: str, choices: GoChoices, interactive: bool) -> int:
             )
         )
     if until == "render":
+        outputs.append(
+            ("next", f"watch them in the report; others: clipper render {run_dir} --clip <ids>")
+        )
         return _finish(outputs)
 
     plans = plan_publish(

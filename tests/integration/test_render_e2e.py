@@ -123,6 +123,14 @@ def test_go_stops_at_pick_without_rendering(tmp_path: Path):
     assert not (run / "clips").exists()
 
 
+def test_go_renders_by_default_without_input(tmp_path: Path):
+    run = build_run(tmp_path / "run")
+    code = go(str(run), GoChoices(clips=1, style="none"), interactive=False)
+    assert code == 0
+    assert (run / "report.html").is_file()
+    assert sorted(p.name for p in (run / "clips").glob("*.mp4")) == ["clip_01.mp4"]
+
+
 def test_go_render_stage_renders_requested_number_of_clips(tmp_path: Path):
     run = build_run(tmp_path / "run")
     code = go(str(run), GoChoices(until="render", clips=1, style="none"), interactive=False)

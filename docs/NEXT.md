@@ -21,10 +21,11 @@
 3. **Audio features** (laughter, energy, silence) as a candidate generator and ranking input.
    The judge reads only the transcript, so visual gags and laughs are invisible to it. The
    live clipper's frame-based judge (`vision_judge.py`) is a starting point.
-4. **Render by default**: `clipper go` stops at the ranked list, so the report shows plain
-   cuts unless `--until render` is chosen.
-5. **Boundaries**: clips can start mid-sentence when the transcript has no punctuation.
-6. **Loudness**: one real render came out at -15.5 LUFS with -0.2 dBTP, outside the target.
+4. **Boundaries**: clips can start mid-sentence when the transcript has no punctuation.
+5. **Loudness**: one real render came out at -15.5 LUFS with -0.2 dBTP, outside the target.
+
+Done since the last update: `clipper go` now renders by default (`--until render`; `--until
+pick` stops at the ranked report).
 
 ## Policy
 

@@ -33,6 +33,9 @@ packages = ["clipper"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# the spec's python blocks are hand-aligned schema sketches, not code; ruff 0.16 formats
+# markdown code blocks and would re-wrap them
+extend-exclude = ["clipper-spec.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

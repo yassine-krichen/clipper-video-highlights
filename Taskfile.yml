@@ -25,7 +25,7 @@ tasks:
       - uv run pytest {{.CLI_ARGS}}
 
   go:
-    desc: Guided run, e.g. task go -- media/ep.mp4 (or a url, or runs/<id>); add --no-input to take recommended values
+    desc: Guided run that discovers, ranks and renders the top clips, e.g. task go -- media/ep.mp4 (or a url, or runs/<id>); --no-input takes recommended values, --until pick stops at the report
     cmds:
       - uv run clipper go {{.CLI_ARGS}}
 

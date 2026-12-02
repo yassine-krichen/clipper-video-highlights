@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 STAGES: tuple[str, ...] = ("discover", "pick", "render", "publish")
+# a first run ends with vertical clips to watch; `pick` (report only) stays one flag away
+DEFAULT_UNTIL = "render"
 PLATFORMS: tuple[str, ...] = ("youtube-shorts", "tiktok", "instagram")
 PRIVACIES: tuple[str, ...] = ("private", "unlisted", "public")
 
@@ -71,9 +73,10 @@ def option_rows(
         OptionRow(
             "run until",
             "--until",
-            "pick",
-            "pick",
-            "stop at the ranked list first, look at report.html, then render the ones you like",
+            DEFAULT_UNTIL,
+            DEFAULT_UNTIL,
+            "renders the top clips so you can watch them; pick = ranked report only, "
+            "then render the ones you tick",
         ),
         OptionRow("number of clips", "--clips", "5", str(count), count_reason),
         OptionRow(

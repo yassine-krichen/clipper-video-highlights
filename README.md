@@ -23,7 +23,7 @@ Needs Python 3.12, [uv](https://docs.astral.sh/uv/), ffmpeg and ffprobe on PATH 
 ```bash
 uv sync                      # the first run takes several minutes (torch, for local embeddings)
 cp .env.example .env         # FREELLM_BASE_URL (ends in /v1) and FREELLM_API_KEY
-uv run clipper go tests/fixtures/sample_3min.mp4    # guided: asks each option, enter = recommended
+uv run clipper go tests/fixtures/sample_3min.mp4    # guided: asks each option (enter = recommended), renders the top clips
 uv run python -m pytest -m "not slow"               # fast suite, no network or keys
 ```
 
@@ -144,7 +144,7 @@ uv run clipper eval tests/fixtures/golden/ --config configs/podcast.yaml
 
 `tests/fixtures/golden/sample_3min/` holds a synthetic annotation used only as an eval smoke test; real golden entries need a human annotator (spec section 11.1).
 
-Tests: `uv run python -m pytest -m "not slow"` is the fast suite (351 tests); `uv run ruff check .` and `uv run ruff format .` for lint and format. The unmarked run adds real local whisper inference and a full pipeline run on the fixture (a few minutes on CPU).
+Tests: `uv run python -m pytest -m "not slow"` is the fast suite (354 tests); `uv run ruff check .` and `uv run ruff format .` for lint and format. The unmarked run adds real local whisper inference and a full pipeline run on the fixture (a few minutes on CPU).
 
 Known limits: the proxy sometimes returns segments without word timestamps, so clip edges can then only be as precise as segment edges (see `DECISIONS.md`); the proxy's free upstream models churn, and a stale alias shows up as `judge_fallback_used` events in `log.jsonl` and flat 38.0 scores.
 
@@ -154,9 +154,10 @@ The owner moved rendering and an interface into scope ahead of the spec's phases
 
 ```bash
 uv run clipper recommend media/ep.mp4            # every option with default + recommended value, cost/time estimate; runs nothing
-uv run clipper go media/ep.mp4                   # guided: asks each option (enter = recommended), shows the plan, then runs
-uv run clipper go https://youtu.be/... --no-input --until render   # same, no questions (yt-dlp download)
-uv run clipper go runs/<id> --until render --clips 3               # reuse a finished discovery run
+uv run clipper go media/ep.mp4                   # guided: asks each option (enter = recommended), shows the plan, then discovers, ranks and renders
+uv run clipper go https://youtu.be/... --no-input  # same, no questions (yt-dlp download)
+uv run clipper go media/ep.mp4 --until pick      # stop at the ranked list + report, render nothing yet
+uv run clipper go runs/<id> --clips 3            # reuse a finished discovery run, render its top 3
 uv run clipper rank runs/<id>                    # ranked table + runs/<id>/ranked.json + runs/<id>/report.html
 uv run clipper render runs/<id> --clip clip_01,alt_02 --style punchy
 uv run clipper publish runs/<id>                 # dry run hand-off to multi-platform-repurposer
@@ -164,14 +165,14 @@ uv run clipper publish runs/<id>                 # dry run hand-off to multi-pla
 
 Or `task go -- ...`, `task recommend -- ...`, `task rank -- ...`, `task render -- ...`, `task publish -- ...`.
 
-**Nothing is rendered by default:** the default stops at `pick`, so a first run gives a ranked list and a report with plain cuts. Pass `--until render` for vertical clips. Rendered clips of someone else's footage are still reuse, not commentary; see the policy note in the live clipper's `docs/POLICY.md`.
+**A first run ends with rendered clips:** `--until` defaults to `render`, so `clipper go` discovers, ranks, writes the report and renders the top `--clips` as 9:16 mp4s in `runs/<id>/clips/`. Pass `--until pick` to stop at the ranked report and render only what you tick. Rendered clips of someone else's footage are still reuse, not commentary: captions and a hook line do not make them a new work. See the policy note in the live clipper's `docs/POLICY.md`.
 
-`--until` picks how far to go: `discover` (clip list only), `pick` (ranked list + report, no transformation, the default), `render` (vertical mp4s), `publish` (prepare the upload). `report.html` opens straight from disk: ranked rows with a preview, the 0-100 score with its parts, the judge's seven dimensions, the reason, the hook line, risk flags, and checkboxes that build the `clipper render` command for exactly the clips you tick.
+`--until` picks how far to go: `discover` (clip list only), `pick` (ranked list + report, no transformation), `render` (vertical mp4s, the default), `publish` (prepare the upload). `report.html` opens straight from disk: ranked rows with a preview, the 0-100 score with its parts, the judge's seven dimensions, the reason, the hook line, risk flags, and checkboxes that build the `clipper render` command for exactly the clips you tick.
 
 | Option | Flag | Default | Recommended | Why |
 |---|---|---|---|---|
 | Content profile | `--profile` | `podcast` | closest show type in `configs/` | steers the judge |
-| Run until | `--until` | `pick` | `pick` | look at the report before rendering |
+| Run until | `--until` | `render` | `render` | watch the top clips; `pick` = report only, then render what you tick |
 | Number of clips | `--clips` | 5 | ~1 per 6 min of source, 3-8 (max 3 under 10 min; never more than the 55+ clips of a finished run) | |
 | Clip length | `--min-len` / `--max-len` | 25 / 90 s | 25 / 60 s | under 25 s rarely holds a thought; past 60 s completion drops |
 | Style | `--style` | `clean` | `clean` | `clean`: captions, hook line, subtle motion, one soft whoosh. `punchy`: bolder uppercase captions, stronger pushes, pops. `none`: plain cut |

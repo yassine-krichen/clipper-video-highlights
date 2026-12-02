@@ -912,3 +912,16 @@ reviewed at each phase boundary (spec section 15).
   falls back to a flat score if its JSON does not validate, so a worse answer degrades quality
   rather than breaking a run. Also noted: `clipper go` stops at `pick` by default, so a first run
   produces no rendered clips unless `--until render` is passed.
+
+- **2026-12-02: `clipper go` renders by default.** `--until` now defaults to `render` (was
+  `pick`), so a first run, guided or `--no-input`, ends with the top `--clips` rendered as 9:16
+  mp4s in `runs/<id>/clips/` plus the report, which links them. The reviewer's point was that a
+  first run showed only plain cuts; the reason `pick` was the default (look before spending render
+  time) still holds as an option, so `--until pick` and `--until discover` are unchanged. Render
+  costs no llm calls, only local ffmpeg time (about 1.5x the clip length plus 15 s per clip,
+  the estimate in `recommend.py`). The five-video table in the README was re-checked against the
+  `stats.json` of each run (calls, tokens, cost, candidate counts): unchanged and still correct;
+  this change does not touch discovery.
+  Also: ruff 0.16 formats python blocks inside markdown, and `ruff format --check .` failed on
+  the spec's hand-aligned schema sketch; `clipper-spec.md` is now excluded in `pyproject.toml`
+  rather than re-wrapped.
